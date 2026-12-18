@@ -74,22 +74,22 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
         }
 
         // Always let the controller decide — it handles deselection when clicking background
-        // with no hover target (HandleBackgroundPress clears SelectedRegionId).
-        _controller.OnPointerPressed(new ControlPoint(point.X, point.Y));
+        // with no hover target (background press clears the selection).
+        _controller.OnPointerPressed(new ControlPoint(point.X, point.Y), ToKind(e.Pointer.Type));
         e.Handled = true;
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         var point = e.GetPosition(this);
-        _controller.OnPointerMoved(new ControlPoint(point.X, point.Y));
+        _controller.OnPointerMoved(new ControlPoint(point.X, point.Y), ToKind(e.Pointer.Type));
         base.OnPointerMoved(e);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         var point = e.GetPosition(this);
-        _controller.OnPointerReleased(new ControlPoint(point.X, point.Y));
+        _controller.OnPointerReleased(new ControlPoint(point.X, point.Y), ToKind(e.Pointer.Type));
         base.OnPointerReleased(e);
     }
 
@@ -105,7 +105,7 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
     private void OnDoubleTappedEvent(object? sender, TappedEventArgs e)
     {
         var point = e.GetPosition(this);
-        _controller.OnPointerDoubleTapped(new ControlPoint(point.X, point.Y));
+        _controller.OnPointerDoubleTapped(new ControlPoint(point.X, point.Y), ToKind(e.Pointer?.Type ?? PointerType.Mouse));
         e.Handled = true;
     }
 
@@ -123,7 +123,7 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
         }
         else if (e.Key == Key.Enter || e.Key == Key.Return)
         {
-            _controller.OnPointerDoubleTapped(new ControlPoint(0, 0));
+            _controller.CommitDrawing();
             e.Handled = true;
         }
     }
@@ -134,18 +134,25 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
         InvalidateVisual();
     }
 
-    private void OnControllerCursorChanged(object? sender, string? cursorName)
+    private static PointerKind ToKind(PointerType type) => type switch
     {
-        Cursor = cursorName switch
+        PointerType.Touch => PointerKind.Touch,
+        PointerType.Pen => PointerKind.Pen,
+        _ => PointerKind.Mouse,
+    };
+
+    private void OnControllerCursorChanged(object? sender, EditorCursor cursor)
+    {
+        Cursor = cursor switch
         {
-            "SizeAll" => new Cursor(StandardCursorType.SizeAll),
-            "Hand" => new Cursor(StandardCursorType.Hand),
-            "Cross" => new Cursor(StandardCursorType.Cross),
-            "SizeNorthSouth" => new Cursor(StandardCursorType.SizeNorthSouth),
-            "SizeWestEast" => new Cursor(StandardCursorType.SizeWestEast),
-            "SizeNorthwestSoutheast" => new Cursor(StandardCursorType.TopLeftCorner),
-            "SizeNortheastSouthwest" => new Cursor(StandardCursorType.TopRightCorner),
-            "Arrow" => new Cursor(StandardCursorType.Arrow),
+            EditorCursor.SizeAll => new Cursor(StandardCursorType.SizeAll),
+            EditorCursor.Hand => new Cursor(StandardCursorType.Hand),
+            EditorCursor.Cross => new Cursor(StandardCursorType.Cross),
+            EditorCursor.SizeNorthSouth => new Cursor(StandardCursorType.SizeNorthSouth),
+            EditorCursor.SizeWestEast => new Cursor(StandardCursorType.SizeWestEast),
+            EditorCursor.SizeNorthwestSoutheast => new Cursor(StandardCursorType.TopLeftCorner),
+            EditorCursor.SizeNortheastSouthwest => new Cursor(StandardCursorType.TopRightCorner),
+            EditorCursor.Arrow => new Cursor(StandardCursorType.Arrow),
             _ => Cursor.Default,
         };
     }

@@ -105,7 +105,7 @@ public sealed class RegionOverlayRenderer : IDisposable
                 LabelDecorationRenderer.DrawLabel(canvas, labelAnchor, effectiveRegion.Label, labelStyle, transform, _resources);
             }
 
-            if (effectiveRegion is IHandleProvider handleProvider && (effectiveRegion.Id == state.SelectedRegionId || effectiveRegion.Id == state.HoveredRegionId))
+            if (effectiveRegion is IHandleProvider handleProvider && (state.IsSelected(effectiveRegion.Id) || effectiveRegion.Id == state.HoveredRegionId))
             {
                 RenderHandles(canvas, handleProvider.GetHandles(), effectiveRegion.Style.DefaultHandleStyle, state, transform);
             }

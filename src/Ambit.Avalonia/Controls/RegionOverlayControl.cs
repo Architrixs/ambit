@@ -117,6 +117,10 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
         var hashCode = new HashCode();
         hashCode.Add(state.HoveredRegionId);
         hashCode.Add(state.SelectedRegionId);
+        if (state.SelectedRegionIds is not null)
+        {
+            foreach (var id in state.SelectedRegionIds) hashCode.Add(id);
+        }
         hashCode.Add(state.HoveredHandleIndex);
         if (state.SelectedCells is not null)
         {

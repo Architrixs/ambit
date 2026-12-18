@@ -56,7 +56,7 @@ internal static class RenderingUtilities
 
     public static SKColor GetOverlayColor(IRegion region, RegionRenderState state)
     {
-        return region.Id == state.SelectedRegionId
+        return state.IsSelected(region.Id)
             ? new SKColor(0x26, 0x80, 0xEB)
             : region.Id == state.HoveredRegionId
                 ? new SKColor(0xFF, 0xC8, 0x3D)

@@ -181,16 +181,16 @@ public class RegionEditControllerTests
     {
         var rect = CreateRect();
         var controller = CreateController(rect);
-        string? lastCursor = null;
+        EditorCursor? lastCursor = null;
         controller.CursorChanged += (_, cursor) => lastCursor = cursor;
 
         // Hover over body.
         controller.OnPointerMoved(new ControlPoint(500, 500));
-        Assert.Equal("SizeAll", lastCursor);
+        Assert.Equal(EditorCursor.SizeAll, lastCursor);
 
         // Hover over background.
         controller.OnPointerMoved(new ControlPoint(50, 50));
-        Assert.Null(lastCursor);
+        Assert.Equal(EditorCursor.Default, lastCursor);
     }
 
 
@@ -768,10 +768,10 @@ public class RegionEditControllerTests
     [Fact]
     public void ResolveCursorForHandle_CornerHandles()
     {
-        Assert.Equal("SizeNorthwestSoutheast", RegionEditController.ResolveCursorForHandle("corner", 0));
-        Assert.Equal("SizeNortheastSouthwest", RegionEditController.ResolveCursorForHandle("corner", 1));
-        Assert.Equal("SizeNorthwestSoutheast", RegionEditController.ResolveCursorForHandle("corner", 2));
-        Assert.Equal("SizeNortheastSouthwest", RegionEditController.ResolveCursorForHandle("corner", 3));
+        Assert.Equal(EditorCursor.SizeNorthwestSoutheast, RegionEditController.ResolveCursorForHandle("corner", 0));
+        Assert.Equal(EditorCursor.SizeNortheastSouthwest, RegionEditController.ResolveCursorForHandle("corner", 1));
+        Assert.Equal(EditorCursor.SizeNorthwestSoutheast, RegionEditController.ResolveCursorForHandle("corner", 2));
+        Assert.Equal(EditorCursor.SizeNortheastSouthwest, RegionEditController.ResolveCursorForHandle("corner", 3));
     }
 
     [Fact]
@@ -779,20 +779,20 @@ public class RegionEditControllerTests
     {
         // Rectangle/Ellipse now expose only 4 corner handles — edge-midpoints are
         // sample-level custom handle kinds and fall through to SizeAll.
-        Assert.Equal("SizeAll", RegionEditController.ResolveCursorForHandle("edge-midpoint", 4));
-        Assert.Equal("SizeAll", RegionEditController.ResolveCursorForHandle("edge-midpoint", 5));
+        Assert.Equal(EditorCursor.SizeAll, RegionEditController.ResolveCursorForHandle("edge-midpoint", 4));
+        Assert.Equal(EditorCursor.SizeAll, RegionEditController.ResolveCursorForHandle("edge-midpoint", 5));
     }
 
     [Fact]
     public void ResolveCursorForHandle_VertexHandles()
     {
-        Assert.Equal("Cross", RegionEditController.ResolveCursorForHandle("vertex", 0));
+        Assert.Equal(EditorCursor.Cross, RegionEditController.ResolveCursorForHandle("vertex", 0));
     }
 
     [Fact]
     public void ResolveCursorForHandle_UnknownKind_ReturnsSizeAll()
     {
-        Assert.Equal("SizeAll", RegionEditController.ResolveCursorForHandle("custom-handle", 0));
+        Assert.Equal(EditorCursor.SizeAll, RegionEditController.ResolveCursorForHandle("custom-handle", 0));
     }
 
     #endregion
@@ -805,11 +805,11 @@ public class RegionEditControllerTests
         var controller = CreateController();
         controller.ActiveDrawTypeId = RectangleRegion.RectangleTypeId;
 
-        string? lastCursor = null;
+        EditorCursor? lastCursor = null;
         controller.CursorChanged += (_, cursor) => lastCursor = cursor;
 
         controller.OnPointerMoved(new ControlPoint(500, 500));
-        Assert.Equal("Cross", lastCursor);
+        Assert.Equal(EditorCursor.Cross, lastCursor);
     }
 
     #endregion

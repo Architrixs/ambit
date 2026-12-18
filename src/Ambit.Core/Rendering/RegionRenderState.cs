@@ -11,9 +11,14 @@ public sealed class RegionRenderState
     public Guid? HoveredRegionId { get; init; }
 
     /// <summary>
-    /// Gets the identifier of the currently selected region, if any.
+    /// Gets the identifier of the primary selected region, if any.
     /// </summary>
     public Guid? SelectedRegionId { get; init; }
+
+    /// <summary>
+    /// Gets all selected region identifiers, if any.
+    /// </summary>
+    public IReadOnlyList<Guid>? SelectedRegionIds { get; init; }
 
     /// <summary>
     /// Gets the selected cell set for grid rendering, if any.
@@ -29,4 +34,12 @@ public sealed class RegionRenderState
     /// Gets the cell coordinates currently under the pointer in cell paint mode, if any.
     /// </summary>
     public (int Row, int Col)? HoveredCell { get; init; }
+
+    /// <summary>
+    /// Determines whether a region is selected (primary or part of <see cref="SelectedRegionIds"/>).
+    /// </summary>
+    /// <param name="id">The region identifier.</param>
+    /// <returns><see langword="true"/> if the region is selected.</returns>
+    public bool IsSelected(Guid id) =>
+        id == SelectedRegionId || (SelectedRegionIds is { } ids && ids.Contains(id));
 }
