@@ -4,14 +4,14 @@ body, html {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #0F172A;
+    background-color: #FFF8E7;
 }
 
 .avalonia-splash {
     position: absolute;
     height: 100%;
     width: 100%;
-    background-color: #0F172A;
+    background-color: #FFF8E7;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     justify-content: center;
     align-items: center;
@@ -20,10 +20,10 @@ body, html {
 }
 
 .avalonia-splash h2 {
-    font-weight: 300;
+    font-weight: 800;
     font-size: 1.5rem;
-    color: #F8FAFC;
-    letter-spacing: 1px;
+    color: #111111;
+    letter-spacing: 0;
 }
 
 .avalonia-splash.splash-close {

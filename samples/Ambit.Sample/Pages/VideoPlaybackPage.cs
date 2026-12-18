@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Ambit.Sample.Theme;
 
 #if DESKTOP
 using Avalonia.FFmpegVideoPlayer;
@@ -65,13 +66,8 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
         // 2. Left controls panel
         var controlsPanel = new StackPanel { Spacing = 8 };
 
-        controlsPanel.Children.Add(new TextBlock
-        {
-            Text       = "Video & Analytics",
-            FontSize   = 20,
-            FontWeight = FontWeight.Bold,
-            Margin     = new Thickness(0, 0, 0, 8),
-        });
+        controlsPanel.Spacing = 10;
+        controlsPanel.Children.Add(Ui.PageHeader("Video", "Video & heatmap", "Shapes, cells and a live heatmap over playing video."));
 
         controlsPanel.Children.Add(new TextBlock
         {
@@ -79,7 +75,7 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
                    "• Scroll to zoom, right-drag background to pan.\n" +
                    "• Toggle cell painting and drag on canvas to paint cells.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground   = new SolidColorBrush(Color.Parse("#64748B")),
+            Foreground   = Tokens.Muted,
             FontSize     = 13,
         });
 
@@ -89,7 +85,7 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
             Text       = "Draw Mode:",
             FontSize   = 13,
             FontWeight = FontWeight.SemiBold,
-            Foreground = new SolidColorBrush(Color.Parse("#64748B")),
+            Foreground = Tokens.Muted,
             Margin     = new Thickness(0, 8, 0, 0),
         });
 
@@ -132,7 +128,7 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
         {
             Text = "Selected cells: 0",
             FontSize = 12,
-            Foreground = new SolidColorBrush(Color.Parse("#64748B")),
+            Foreground = Tokens.Muted,
         };
         _controller.CellsChanged += (s, e) =>
         {
@@ -141,21 +137,21 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
         controlsPanel.Children.Add(_statusText);
 
         // Heatmap Controls
-        controlsPanel.Children.Add(new Separator { Background = new SolidColorBrush(Color.Parse("#E2E8F0")), Margin = new Thickness(0, 4, 0, 4) });
+        controlsPanel.Children.Add(Ui.Rule());
         controlsPanel.Children.Add(new TextBlock
         {
             Text       = "Heatmap Analytics Overlay:",
             FontSize   = 13,
             FontWeight = FontWeight.SemiBold,
-            Foreground = new SolidColorBrush(Color.Parse("#64748B")),
+            Foreground = Tokens.Muted,
         });
 
-        controlsPanel.Children.Add(new TextBlock { Text = "Center Intensity:", FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#64748B")) });
+        controlsPanel.Children.Add(new TextBlock { Text = "Center Intensity:", FontSize = 11, Foreground = Tokens.Muted });
         _intensitySlider = new Slider { Minimum = 0, Maximum = 255, Value = 180 };
         _intensitySlider.ValueChanged += (s, e) => UpdateHeatmap();
         controlsPanel.Children.Add(_intensitySlider);
 
-        controlsPanel.Children.Add(new TextBlock { Text = "Overall Opacity:", FontSize = 11, Foreground = new SolidColorBrush(Color.Parse("#64748B")) });
+        controlsPanel.Children.Add(new TextBlock { Text = "Overall Opacity:", FontSize = 11, Foreground = Tokens.Muted });
         _opacitySlider = new Slider { Minimum = 0, Maximum = 1, Value = 0.65 };
         _opacitySlider.ValueChanged += (s, e) => UpdateHeatmap();
         controlsPanel.Children.Add(_opacitySlider);
@@ -184,22 +180,16 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
         };
         controlsPanel.Children.Add(clearButton);
 
-        var card = new Border
-        {
-            Background      = new SolidColorBrush(Color.Parse("#FFFFFF")),
-            BorderBrush     = new SolidColorBrush(Color.Parse("#E2E8F0")),
-            BorderThickness = new Thickness(1),
-            CornerRadius    = new CornerRadius(4),
-            Margin          = new Thickness(12),
-            Padding         = new Thickness(12),
-            VerticalAlignment = VerticalAlignment.Top,
-            Child           = controlsPanel,
-        };
+        var card = Ui.Scroll(controlsPanel);
 
         // 3. Right canvas: video layer + editor overlay
         _canvasContainer = new Grid
         {
-            Background  = new SolidColorBrush(Color.Parse("#F8FAFC")),
+#if BROWSER
+            Background  = Brushes.Transparent,
+#else
+            Background  = Tokens.Ink,
+#endif
             ClipToBounds = true,
         };
 
@@ -304,32 +294,14 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
         if (!_canvasContainer.Children.Contains(_editor))
             _canvasContainer.Children.Add(_editor);
 
-        var rightBorder = new Border
-        {
 #if BROWSER
-            Background      = Brushes.Transparent,
+        // Transparent so the HTML <video> behind the Avalonia canvas shows through.
+        var rightBorder = Ui.CanvasFrame(_canvasContainer, Brushes.Transparent);
 #else
-            Background      = new SolidColorBrush(Color.Parse("#F8FAFC")),
+        var rightBorder = Ui.CanvasFrame(_canvasContainer);
 #endif
-            BorderBrush     = new SolidColorBrush(Color.Parse("#E2E8F0")),
-            BorderThickness = new Thickness(1),
-            CornerRadius    = new CornerRadius(4),
-            Margin          = new Thickness(12),
-            ClipToBounds    = true,
-            Child           = _canvasContainer,
-        };
-
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        Grid.SetColumn(card,        0);
-        Grid.SetColumn(rightBorder, 1);
-
-        grid.Children.Add(card);
-        grid.Children.Add(rightBorder);
-
-        Content = grid;
+        Background = Tokens.PageBackground;
+        Content = Ui.SidePanelLayout(card, rightBorder, 260);
 
         this.Unloaded += (_, _) => Dispose();
 

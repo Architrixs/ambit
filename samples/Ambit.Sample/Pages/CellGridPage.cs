@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Ambit.Sample.Theme;
 
 namespace Ambit.Sample.Pages;
 
@@ -31,13 +32,8 @@ public sealed class CellGridPage : UserControl
             Spacing = 8,
         };
 
-        controlsPanel.Children.Add(new TextBlock
-        {
-            Text = "Cell Grid",
-            FontSize = 20,
-            FontWeight = FontWeight.Bold,
-            Margin = new Thickness(0, 0, 0, 8),
-        });
+        controlsPanel.Spacing = 10;
+        controlsPanel.Children.Add(Ui.PageHeader("Cells", "Cell grid", "Paint and erase grid cells over the image."));
 
         var description = new TextBlock
         {
@@ -46,7 +42,7 @@ public sealed class CellGridPage : UserControl
                    "2. Click and drag over cells to paint or erase.\n" +
                    "3. Adjust grid resolution below (defaults to 16:9 video aspect ratio).",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.Parse("#64748B")),
+            Foreground = Tokens.Muted,
             FontSize = 13,
         };
         controlsPanel.Children.Add(description);
@@ -122,7 +118,7 @@ public sealed class CellGridPage : UserControl
 
         var clearButton = new Button
         {
-            Content = "Clear Selection",
+            Content = "Clear selection",
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Margin = new Thickness(0, 12, 0, 0),
         };
@@ -134,33 +130,9 @@ public sealed class CellGridPage : UserControl
         };
         controlsPanel.Children.Add(clearButton);
 
-        var card = new Border
-        {
-            Background = new SolidColorBrush(Color.Parse("#FFFFFF")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#E2E8F0")),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Margin = new Thickness(6),
-            Padding = new Thickness(6),
-            VerticalAlignment = VerticalAlignment.Top,
-            Child = controlsPanel,
-        };
+        var card = Ui.Scroll(controlsPanel);
 
-        // Right canvas area with camera background frame
-        var canvasContainer = SharedAssets.CreatePreviewContainer(_editor);
-        canvasContainer.Margin = new Thickness(6);
-
-        // Main Layout
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        Grid.SetColumn(card, 0);
-        Grid.SetColumn(canvasContainer, 1);
-
-        grid.Children.Add(card);
-        grid.Children.Add(canvasContainer);
-
-        Content = grid;
+        Background = Tokens.PageBackground;
+        Content = Ui.SidePanelLayout(card, Ui.CanvasFrame(_editor), 260);
     }
 }

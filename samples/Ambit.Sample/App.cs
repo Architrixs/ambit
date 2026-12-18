@@ -1,16 +1,22 @@
+using Ambit.Sample.Theme;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
-using Semi.Avalonia;
+using Avalonia.Themes.Fluent;
 
 namespace Ambit.Sample;
 
 public sealed class App : Application
 {
+    /// <summary>The page to open first (desktop: <c>--page N</c>, 0-based).</summary>
+    public static int StartPage { get; set; }
+
     public override void Initialize()
     {
-        Styles.Add(new SemiTheme());
+        // Fluent is a neutral base; NeoTheme reshapes and recolours it.
+        Resources.MergedDictionaries.Add(NeoTheme.CreateResources());
+        Styles.Add(new FluentTheme());
+        Styles.Add(new NeoTheme());
         RequestedThemeVariant = ThemeVariant.Light;
     }
 

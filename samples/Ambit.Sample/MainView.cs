@@ -1,5 +1,8 @@
 using System;
+using System.Reflection;
 using Ambit.Sample.Pages;
+using Ambit.Sample.Pages.Editor;
+using Ambit.Sample.Theme;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -8,128 +11,125 @@ using Avalonia.Media;
 namespace Ambit.Sample;
 
 /// <summary>
-/// The main user control hosting the Ambit gallery layout, navigation, and branding.
-/// Supports both desktop window hosting and browser/WASM single-view application lifetimes.
+/// The app shell: a compact left nav (logo, pages, version) and the active page.
+/// Works for both the desktop window and the browser single-view lifetime.
 /// </summary>
 public sealed class MainView : UserControl
 {
+    private static readonly (string Title, string Hint, Func<Control> Create)[] PageList =
+    {
+        ("Editor", "Draw, edit, undo", () => new EditorPage()),
+        ("Cell grid", "Paint grid cells", () => new CellGridPage()),
+        ("Video & heatmap", "Overlay on live video", () => new VideoPlaybackPage()),
+        ("Benchmark", "Thousands of shapes", () => new PerformanceBenchmarkPage()),
+    };
+
     private readonly ContentControl _contentArea;
-    private readonly ListBox _navigationList;
+    private readonly ListBox _navigation;
 
     public MainView()
     {
-        FontFamily = new FontFamily("Inter, Segoe UI, sans-serif");
-#if BROWSER
-        Background = Brushes.Transparent;
-#else
-        Background = new SolidColorBrush(Color.Parse("#F8FAFC"));
-#endif
+        FontFamily = Tokens.Sans;
+        Background = Tokens.PageBackground;
 
-        // Sidebar Panel
-        var sidebar = new Grid();
-        sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        sidebar.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        sidebar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-        var header = new Border
+        var logo = new Image
         {
-            Padding = new Thickness(16, 12),
-            BorderBrush = new SolidColorBrush(Color.Parse("#E2E8F0")),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Child = new Image
-            {
-                Source = SharedAssets.AmbitLogo,
-                Stretch = Stretch.Uniform,
-                Height = 36,
-                HorizontalAlignment = HorizontalAlignment.Left,
-            }
+            Source = SharedAssets.AmbitLogo,
+            Stretch = Stretch.Uniform,
+            Height = 34,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(-6, 0, 0, 0),
         };
-        Grid.SetRow(header, 0);
-        sidebar.Children.Add(header);
 
-        // Sidebar Navigation
-        _navigationList = new ListBox
+        _navigation = new ListBox { Margin = new Thickness(0, 8, 0, 0) };
+        _navigation.Classes.Add("nav");
+        foreach (var page in PageList)
         {
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Margin = new Thickness(8, 12, 8, 12),
-            ItemsSource = new[]
+            _navigation.Items.Add(new ListBoxItem
             {
-                "Editor & Drawings",
-                "Cell Grid Editor",
-                "Video & Analytics",
-                "Performance Benchmark"
-            }
-        };
-        _navigationList.SelectionChanged += NavigationListOnSelectionChanged;
-        Grid.SetRow(_navigationList, 1);
-        sidebar.Children.Add(_navigationList);
+                Content = new StackPanel
+                {
+                    Spacing = 1,
+                    Children =
+                    {
+                        new TextBlock { Text = page.Title, FontWeight = FontWeight.Bold, FontSize = Tokens.FontBody },
+                        new TextBlock { Text = page.Hint, FontWeight = FontWeight.Normal, FontSize = Tokens.FontTiny, Foreground = Tokens.Muted },
+                    },
+                },
+            });
+        }
+        _navigation.SelectionChanged += (_, _) => ShowPage(_navigation.SelectedIndex);
 
-        // Footer Metadata
-        var footer = new Border
+        var footer = new StackPanel
         {
-            Padding = new Thickness(16, 16),
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            BorderBrush = new SolidColorBrush(Color.Parse("#E2E8F0")),
-            Child = new TextBlock
+            Spacing = 4,
+            Children =
             {
-                Text = "v1.0.0 • Semi.Avalonia • .NET 10",
-                FontSize = 11,
-                Foreground = new SolidColorBrush(Color.Parse("#64748B")),
-                HorizontalAlignment = HorizontalAlignment.Center,
-            }
+                Ui.Pill(new TextBlock
+                {
+                    Text = $"v{GetLibraryVersion()}",
+                    FontFamily = Tokens.Mono,
+                    FontSize = Tokens.FontTiny,
+                    FontWeight = FontWeight.Bold,
+                }, Tokens.Accent),
+                new TextBlock { Text = ".NET 10 · Avalonia 11", FontSize = Tokens.FontTiny, Foreground = Tokens.Muted, Margin = new Thickness(0, 4, 0, 0) },
+                new TextBlock
+                {
+                    Text = "github.com/Architrixs/ambit",
+                    FontSize = Tokens.FontTiny,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = Tokens.Ink,
+                    TextDecorations = TextDecorations.Underline,
+                },
+            },
         };
-        Grid.SetRow(footer, 2);
+        footer.Children[0].HorizontalAlignment = HorizontalAlignment.Left;
+
+        var sidebar = new DockPanel { Margin = new Thickness(16, 18, 12, 16) };
+        DockPanel.SetDock(logo, Dock.Top);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        sidebar.Children.Add(logo);
         sidebar.Children.Add(footer);
+        sidebar.Children.Add(_navigation);
 
         var sidebarBorder = new Border
         {
-            Background = new SolidColorBrush(Color.Parse("#FFFFFF")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#E2E8F0")),
-            BorderThickness = new Thickness(0, 0, 1, 0),
+            Background = Tokens.Paper,
+            BorderBrush = Tokens.Ink,
+            BorderThickness = new Thickness(0, 0, 2, 0),
             Child = sidebar,
         };
 
-        // Main Content Area
         _contentArea = new ContentControl
         {
-            Padding = new Thickness(6),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
         };
 
-        // Main Layout Grid
-        var mainGrid = new Grid();
-        mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
-        mainGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("200,*") };
         Grid.SetColumn(sidebarBorder, 0);
         Grid.SetColumn(_contentArea, 1);
+        grid.Children.Add(sidebarBorder);
+        grid.Children.Add(_contentArea);
+        Content = grid;
 
-        mainGrid.Children.Add(sidebarBorder);
-        mainGrid.Children.Add(_contentArea);
-
-        Content = mainGrid;
-
-        // Select first page by default
-        _navigationList.SelectedIndex = 0;
+        _navigation.SelectedIndex = Math.Clamp(App.StartPage, 0, PageList.Length - 1);
     }
 
-    private void NavigationListOnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void ShowPage(int index)
     {
-        if (_contentArea.Content is IDisposable disposable)
-        {
-            disposable.Dispose();
-        }
+        if (_contentArea.Content is IDisposable disposable) disposable.Dispose();
+        _contentArea.Content = index >= 0 && index < PageList.Length ? PageList[index].Create() : null;
+    }
 
-        var selected = _navigationList.SelectedItem as string;
-        _contentArea.Content = selected switch
-        {
-            "Editor & Drawings" => new RegionKindsPage(),
-            "Cell Grid Editor" => new CellGridPage(),
-            "Video & Analytics" => new VideoPlaybackPage(),
-            "Performance Benchmark" => new PerformanceBenchmarkPage(),
-            _ => new TextBlock { Text = "Select a demo from the sidebar." }
-        };
+    /// <summary>The Ambit.Core version, without the "+commit" build suffix.</summary>
+    private static string GetLibraryVersion()
+    {
+        var assembly = typeof(RegionEditController).Assembly;
+        var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                   ?? assembly.GetName().Version?.ToString(3)
+                   ?? "?";
+        var plus = info.IndexOf('+');
+        return plus >= 0 ? info[..plus] : info;
     }
 }
