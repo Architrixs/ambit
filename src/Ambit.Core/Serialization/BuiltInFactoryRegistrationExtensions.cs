@@ -19,6 +19,7 @@ public static class BuiltInFactoryRegistrationExtensions
         registry.TryRegister(new PolylineRegionFactory());
         registry.TryRegister(new LineRegionFactory());
         registry.TryRegister(new EllipseRegionFactory());
+        registry.TryRegister(new PointRegionFactory());
         registry.TryRegister(new LabelDecorationFactory());
         return registry;
     }

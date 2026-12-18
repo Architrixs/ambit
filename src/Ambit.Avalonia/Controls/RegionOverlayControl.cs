@@ -44,6 +44,29 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
     }
 
     /// <summary>
+    /// Gets or sets an optional filter deciding which regions are drawn. Setting it redraws;
+    /// call <see cref="InvalidateVisibility"/> when the filter's answers change later.
+    /// </summary>
+    public Func<IRegion, bool>? VisibilityFilter
+    {
+        get => _renderer.IsVisible;
+        set
+        {
+            _renderer.IsVisible = value;
+            InvalidateVisibility();
+        }
+    }
+
+    /// <summary>
+    /// Redraws after the visibility filter's answers changed.
+    /// </summary>
+    public void InvalidateVisibility()
+    {
+        _contentVersion++;
+        _overlayLayer.InvalidateVisual();
+    }
+
+    /// <summary>
     /// Updates the rendered region collection and invalidates only when the content changes.
     /// </summary>
     /// <param name="regions">The new region collection.</param>
@@ -122,6 +145,7 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
             foreach (var id in state.SelectedRegionIds) hashCode.Add(id);
         }
         hashCode.Add(state.HoveredHandleIndex);
+        hashCode.Add(state.HandleScale);
         if (state.SelectedCells is not null)
         {
             foreach (var cell in state.SelectedCells.OrderBy(static cell => cell.Row).ThenBy(static cell => cell.Col))

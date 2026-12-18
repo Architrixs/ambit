@@ -76,6 +76,56 @@ public sealed class RegionOverlayRendererTests
         averagePerRender.Should().BeLessThan(3_000d);
     }
 
+    private static int CountInked(SKSurface surface)
+    {
+        using var bmp = SKBitmap.FromImage(surface.Snapshot());
+        var n = 0;
+        for (var y = 0; y < bmp.Height; y++)
+            for (var x = 0; x < bmp.Width; x++)
+                if (bmp.GetPixel(x, y).Alpha != 0) n++;
+        return n;
+    }
+
+    [Fact]
+    public void Render_SkipsRegionsRejectedByIsVisible()
+    {
+        using var renderer = new RegionOverlayRenderer();
+        var transform = new TestCoordinateTransform(200, 200);
+        var rect = new RectangleRegion(new NormalizedPoint(0.2, 0.2), new NormalizedPoint(0.8, 0.8), RegionStyle.Default, label: "hidden");
+        IReadOnlyList<IRegion> regions = [rect];
+        var state = new RegionRenderState { SelectedRegionId = rect.Id };
+
+        using var shown = SKSurface.Create(new SKImageInfo(200, 200));
+        renderer.Render(shown.Canvas, regions, state, transform);
+        CountInked(shown).Should().BeGreaterThan(0);
+
+        renderer.IsVisible = r => r.Id != rect.Id;
+        using var hidden = SKSurface.Create(new SKImageInfo(200, 200));
+        renderer.Render(hidden.Canvas, regions, state, transform);
+        CountInked(hidden).Should().Be(0);
+
+        renderer.IsVisible = null;
+        using var back = SKSurface.Create(new SKImageInfo(200, 200));
+        renderer.Render(back.Canvas, regions, state, transform);
+        CountInked(back).Should().Be(CountInked(shown));
+    }
+
+    [Fact]
+    public void Render_DrawsLargerHandlesWhenHandleScaleGrows()
+    {
+        using var renderer = new RegionOverlayRenderer();
+        var transform = new TestCoordinateTransform(200, 200);
+        var rect = new RectangleRegion(new NormalizedPoint(0.2, 0.2), new NormalizedPoint(0.8, 0.8), RegionStyle.Default);
+        IReadOnlyList<IRegion> regions = [rect];
+
+        using var small = SKSurface.Create(new SKImageInfo(200, 200));
+        renderer.Render(small.Canvas, regions, new RegionRenderState { SelectedRegionId = rect.Id }, transform);
+        using var big = SKSurface.Create(new SKImageInfo(200, 200));
+        renderer.Render(big.Canvas, regions, new RegionRenderState { SelectedRegionId = rect.Id, HandleScale = 2.0 }, transform);
+
+        CountInked(big).Should().BeGreaterThan(CountInked(small));
+    }
+
     private static IReadOnlyList<IRegion> CreateRegions()
     {
         var sharedStyle = new RegionStyle
@@ -212,5 +262,40 @@ public sealed class RegionOverlayRendererTests
         {
             return new NormalizedPoint(controlPoint.X / width, controlPoint.Y / height);
         }
+    }
+}
+
+public sealed class PointRegionRendererTests
+{
+    [Theory]
+    [InlineData(PointMarkerShape.Dot)]
+    [InlineData(PointMarkerShape.Ring)]
+    [InlineData(PointMarkerShape.Cross)]
+    [InlineData(PointMarkerShape.Pin)]
+    public void Render_DrawsEveryMarkerShapeWithRingAndSelection(PointMarkerShape shape)
+    {
+        var registry = new RegionRenderRegistry().RegisterBuiltInRenderers();
+        using var renderer = new RegionOverlayRenderer(registry);
+        using var surface = SKSurface.Create(new SKImageInfo(100, 100));
+        var style = new RegionStyle
+        {
+            StrokeColorHex = "#000000",
+            PointMarkerShape = shape,
+            PointRadiusPixels = 6,
+            PointRingColorHex = "#FFA500",
+        };
+        var point = new PointRegion(new NormalizedPoint(0.5, 0.5), style, label: "P");
+        var state = new RegionRenderState { SelectedRegionId = point.Id };
+
+        var act = () => renderer.Render(surface.Canvas, [point], state, new Transform(100, 100), null);
+
+        act.Should().NotThrow();
+        surface.Snapshot().Should().NotBeNull();
+    }
+
+    private sealed class Transform(double w, double h) : ICoordinateTransform
+    {
+        public ControlPoint ToControlSpace(NormalizedPoint p) => new(p.X * w, p.Y * h);
+        public NormalizedPoint ToNormalizedSpace(ControlPoint p) => new(p.X / w, p.Y / h);
     }
 }

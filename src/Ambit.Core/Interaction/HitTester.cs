@@ -22,12 +22,14 @@ public sealed class HitTester
     /// <param name="transform">The coordinate transform between control and normalized space.</param>
     /// <param name="controlPoint">The point in control-pixel space.</param>
     /// <param name="handleRadiusPixels">The grab radius for handles and decoration anchors, in control pixels.</param>
+    /// <param name="isVisible">An optional filter; regions it rejects are ignored entirely.</param>
     /// <returns>The hit test result.</returns>
     public HitTestResult HitTest(
         IReadOnlyList<IEditableRegion> regions,
         ICoordinateTransform transform,
         ControlPoint controlPoint,
-        double handleRadiusPixels)
+        double handleRadiusPixels,
+        Func<IRegion, bool>? isVisible = null)
     {
         ArgumentNullException.ThrowIfNull(regions);
         ArgumentNullException.ThrowIfNull(transform);
@@ -50,6 +52,7 @@ public sealed class HitTester
         for (var regionIndex = regions.Count - 1; regionIndex >= 0; regionIndex--)
         {
             var region = regions[regionIndex];
+            if (isVisible is not null && !isVisible(region)) continue;
 
             for (var i = 0; i < region.Decorations.Count; i++)
             {

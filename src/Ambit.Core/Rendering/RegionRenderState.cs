@@ -36,6 +36,16 @@ public sealed class RegionRenderState
     public (int Row, int Col)? HoveredCell { get; init; }
 
     /// <summary>
+    /// Gets the pointing device used last, so touch and pen can get bigger handles.
+    /// </summary>
+    public PointerKind LastPointerKind { get; init; } = PointerKind.Mouse;
+
+    /// <summary>
+    /// Gets the factor applied to handle radii when drawing; 1 for mouse, larger for touch and pen.
+    /// </summary>
+    public double HandleScale { get; init; } = 1.0;
+
+    /// <summary>
     /// Determines whether a region is selected (primary or part of <see cref="SelectedRegionIds"/>).
     /// </summary>
     /// <param name="id">The region identifier.</param>

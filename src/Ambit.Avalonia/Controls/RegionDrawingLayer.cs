@@ -36,6 +36,7 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
         _renderer = renderer ?? new RegionOverlayRenderer();
         _ownsRenderer = renderer is null || ownsRenderer;
         _drawOperation = new DrawOperation(this);
+        Focusable = true;
 
         _controller.RenderStateChanged += OnControllerRenderStateChanged;
         _controller.CursorChanged += OnControllerCursorChanged;
@@ -72,6 +73,9 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
             base.OnPointerPressed(e);
             return;
         }
+
+        // Take keyboard focus on click so Delete/Escape/Enter reach OnKeyDown.
+        Focus();
 
         // Always let the controller decide — it handles deselection when clicking background
         // with no hover target (background press clears the selection).

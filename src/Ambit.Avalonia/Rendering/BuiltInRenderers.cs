@@ -21,6 +21,7 @@ public static class BuiltInRenderers
         registry.TryRegister(new PolylineRegionRenderer());
         registry.TryRegister(new LineRegionRenderer());
         registry.TryRegister(new EllipseRegionRenderer());
+        registry.TryRegister(new PointRegionRenderer());
         registry.TryRegister(new LabelDecorationRenderer());
         return registry;
     }

@@ -1,6 +1,6 @@
 # Shapes
 
-Ambit ships with five shapes. You can add more without changing the library.
+Ambit ships with six shapes. You can add more without changing the library.
 
 ## Built in
 
@@ -32,6 +32,12 @@ new PolylineRegion(vertices, style);
 
 ```csharp
 new LineRegion(start, end, style, label: "Connector");
+```
+
+**Point** — one position, no handles. Drawn as a marker at a fixed pixel size, so it stays the same size when you zoom. One click places it, drag the body to move it. Pick the look with `PointMarkerShape` (`Dot`, `Ring`, `Cross`, `Pin`), `PointRadiusPixels`, and an optional outer ring via `PointRingColorHex`.
+
+```csharp
+new PointRegion(new NormalizedPoint(0.5, 0.5), style.With(pointMarkerShape: PointMarkerShape.Pin), label: "Start");
 ```
 
 All points are `0..1` normalized. All shapes have `Style` and optional `Label`.

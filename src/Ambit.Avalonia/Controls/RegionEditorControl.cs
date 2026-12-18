@@ -36,6 +36,11 @@ public sealed class RegionEditorControl : AmbitViewer, IDisposable
         _controller = controller;
 
         _renderer = renderer ?? new RegionOverlayRenderer();
+
+        // Visibility is set once, on the controller; the renderer follows it (and any filter it already had).
+        var rendererFilter = _renderer.IsVisible;
+        _renderer.IsVisible = region =>
+            (_controller.IsRegionVisible?.Invoke(region) ?? true) && (rendererFilter?.Invoke(region) ?? true);
         _heatmapLayer = new HeatmapOverlayLayer(_renderer, ownsRenderer: false);
         _cellGridLayer = new CellGridLayer(_controller, _renderer, ownsRenderer: false);
         _drawingLayer = new RegionDrawingLayer(_controller, _renderer, ownsRenderer: false);

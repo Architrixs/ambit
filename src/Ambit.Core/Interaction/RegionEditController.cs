@@ -21,6 +21,7 @@ public sealed class RegionEditController
     private bool _suppressNextBackgroundPress;
     private string? _activeDrawTypeId;
     private DrawingToolRegistry _drawingTools = new();
+    private Func<IRegion, bool>? _isRegionVisible;
 
     /// <summary>
     /// Raised when the region collection is mutated and the host should persist the result.
@@ -69,6 +70,41 @@ public sealed class RegionEditController
     /// Gets or sets the handle grab radius in control pixels for pen input.
     /// </summary>
     public double HandleGrabRadiusPenPixels { get; set; } = 16.0;
+
+    /// <summary>
+    /// Gets the pointing device used by the most recent pointer event. Renderers use it to draw larger handles for touch and pen.
+    /// </summary>
+    public PointerKind LastPointerKind { get; private set; } = PointerKind.Mouse;
+
+    /// <summary>
+    /// Gets or sets an optional predicate that decides which regions are visible. <see langword="null"/> shows everything.
+    /// Hidden regions are skipped when drawing, hit-testing and selecting, but stay in <see cref="Regions"/> and in saved data.
+    /// Setting the property counts as a change; call <see cref="InvalidateVisibility"/> when the predicate's answers change later.
+    /// </summary>
+    public Func<IRegion, bool>? IsRegionVisible
+    {
+        get => _isRegionVisible;
+        set
+        {
+            _isRegionVisible = value;
+            InvalidateVisibility();
+        }
+    }
+
+    /// <summary>
+    /// Re-applies <see cref="IsRegionVisible"/>: drops hidden regions from the selection and hover, then asks for a redraw.
+    /// </summary>
+    public void InvalidateVisibility()
+    {
+        _selection.Prune(IsVisibleId);
+        if (HoveredRegionId is { } hovered && !IsVisibleId(hovered))
+        {
+            HoveredRegionId = null;
+            HoveredHandleIndex = null;
+        }
+
+        OnRenderStateChanged();
+    }
 
     /// <summary>
     /// Gets or sets the body hit-test tolerance in control pixels.
@@ -217,7 +253,7 @@ public sealed class RegionEditController
         ArgumentNullException.ThrowIfNull(regions);
         _regions.Clear();
         _regions.AddRange(regions);
-        _selection.Prune(id => _regions.Exists(r => r.Id == id));
+        _selection.Prune(id => _regions.Exists(r => r.Id == id) && IsVisibleId(id));
         OnRegionsChanged(RegionsChangeKind.Reset);
     }
 
@@ -228,6 +264,7 @@ public sealed class RegionEditController
     /// <param name="additive">When <see langword="true"/> the region is added to the selection and becomes primary.</param>
     public void Select(Guid id, bool additive = false)
     {
+        if (!IsVisibleId(id)) return;
         if (_selection.Select(id, additive)) OnRenderStateChanged();
     }
 
@@ -237,6 +274,7 @@ public sealed class RegionEditController
     /// <param name="id">The region identifier.</param>
     public void ToggleSelection(Guid id)
     {
+        if (!IsVisibleId(id)) return;
         _selection.Toggle(id);
         OnRenderStateChanged();
     }
@@ -263,6 +301,8 @@ public sealed class RegionEditController
             HoveredHandleIndex = HoveredHandleIndex,
             HoveredCell = _hoveredCell,
             SelectedCells = _selectedCells.Count > 0 ? new HashSet<(int, int)>(_selectedCells) : null,
+            LastPointerKind = LastPointerKind,
+            HandleScale = GetHandleScale(LastPointerKind),
         };
     }
 
@@ -281,7 +321,7 @@ public sealed class RegionEditController
             return HitTestResult.Background();
         }
 
-        return _hitTester.HitTest(_regions, transform, controlPoint, GetGrabRadius(kind));
+        return _hitTester.HitTest(_regions, transform, controlPoint, GetGrabRadius(kind), _isRegionVisible);
     }
 
     /// <summary>
@@ -291,6 +331,7 @@ public sealed class RegionEditController
     /// <param name="kind">The pointing device.</param>
     public void OnPointerPressed(ControlPoint controlPoint, PointerKind kind = PointerKind.Mouse)
     {
+        TrackPointerKind(kind);
         var transform = CoordinateTransform;
         if (transform is null)
         {
@@ -342,6 +383,7 @@ public sealed class RegionEditController
     /// <param name="kind">The pointing device.</param>
     public void OnPointerMoved(ControlPoint controlPoint, PointerKind kind = PointerKind.Mouse)
     {
+        TrackPointerKind(kind);
         var transform = CoordinateTransform;
         if (transform is null)
         {
@@ -380,6 +422,7 @@ public sealed class RegionEditController
     /// <param name="kind">The pointing device.</param>
     public void OnPointerReleased(ControlPoint controlPoint, PointerKind kind = PointerKind.Mouse)
     {
+        TrackPointerKind(kind);
         switch (State)
         {
             case RegionEditState.DraggingHandle:
@@ -414,6 +457,7 @@ public sealed class RegionEditController
     /// <param name="kind">The pointing device.</param>
     public void OnPointerDoubleTapped(ControlPoint controlPoint, PointerKind kind = PointerKind.Mouse)
     {
+        TrackPointerKind(kind);
         if (_drawing?.Tool.Gesture != DrawingGesture.ClickVertices) return;
 
         CommitDrawing();
@@ -514,6 +558,25 @@ public sealed class RegionEditController
         PointerKind.Pen => HandleGrabRadiusPenPixels,
         _ => HandleGrabRadiusPixels,
     };
+
+    private bool IsVisibleId(Guid id)
+    {
+        var filter = _isRegionVisible;
+        if (filter is null) return true;
+        var region = _regions.Find(r => r.Id == id);
+        return region is null || filter(region);
+    }
+
+    // Handles are drawn bigger for touch and pen so they roughly match the grab target.
+    private double GetHandleScale(PointerKind kind) =>
+        HandleGrabRadiusPixels > 0 ? Math.Clamp(GetGrabRadius(kind) / HandleGrabRadiusPixels, 1.0, 2.0) : 1.0;
+
+    private void TrackPointerKind(PointerKind kind)
+    {
+        if (kind == LastPointerKind) return;
+        LastPointerKind = kind;
+        OnRenderStateChanged();
+    }
 
     // Selection change without raising events; callers raise RenderStateChanged themselves.
     private void SelectCore(Guid id) => _selection.Select(id, additive: false);

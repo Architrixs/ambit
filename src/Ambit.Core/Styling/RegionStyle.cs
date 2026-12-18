@@ -52,6 +52,26 @@ public sealed class RegionStyle
     public LabelStyle? LabelStyle { get; init; }
 
     /// <summary>
+    /// Gets or initializes the marker shape used by <see cref="PointRegion"/>.
+    /// </summary>
+    public PointMarkerShape PointMarkerShape { get; init; } = PointMarkerShape.Dot;
+
+    /// <summary>
+    /// Gets or initializes the marker radius in control pixels used by <see cref="PointRegion"/>; it does not scale with zoom.
+    /// </summary>
+    public double PointRadiusPixels { get; init; } = 5.0;
+
+    /// <summary>
+    /// Gets or initializes the optional outer highlight ring color (hex) drawn around a point marker.
+    /// </summary>
+    public string? PointRingColorHex { get; init; }
+
+    /// <summary>
+    /// Gets or initializes the thickness of the point marker's outer ring in control pixels.
+    /// </summary>
+    public double PointRingThickness { get; init; } = 2.0;
+
+    /// <summary>
     /// Creates a copy of this style with the specified overrides.
     /// Eliminates verbose manual cloning seen in host code (e.g. CloneWithStyle).
     /// </summary>
@@ -65,7 +85,12 @@ public sealed class RegionStyle
         double? fillOpacity = null,
         HandleStyle? defaultHandleStyle = null,
         LabelStyle? labelStyle = null,
-        bool clearLabelStyle = false)
+        bool clearLabelStyle = false,
+        PointMarkerShape? pointMarkerShape = null,
+        double? pointRadiusPixels = null,
+        string? pointRingColorHex = null,
+        bool clearPointRingColorHex = false,
+        double? pointRingThickness = null)
     {
         return new RegionStyle
         {
@@ -76,6 +101,28 @@ public sealed class RegionStyle
             FillOpacity = fillOpacity ?? FillOpacity,
             DefaultHandleStyle = defaultHandleStyle ?? DefaultHandleStyle,
             LabelStyle = clearLabelStyle ? null : (labelStyle ?? LabelStyle),
+            PointMarkerShape = pointMarkerShape ?? PointMarkerShape,
+            PointRadiusPixels = pointRadiusPixels ?? PointRadiusPixels,
+            PointRingColorHex = clearPointRingColorHex ? null : (pointRingColorHex ?? PointRingColorHex),
+            PointRingThickness = pointRingThickness ?? PointRingThickness,
         };
     }
+}
+
+/// <summary>
+/// Describes how a <see cref="PointRegion"/> marker is drawn.
+/// </summary>
+public enum PointMarkerShape
+{
+    /// <summary>A filled dot.</summary>
+    Dot,
+
+    /// <summary>A hollow ring.</summary>
+    Ring,
+
+    /// <summary>A crosshair with the point at its centre.</summary>
+    Cross,
+
+    /// <summary>A map-pin whose tip sits on the point.</summary>
+    Pin,
 }

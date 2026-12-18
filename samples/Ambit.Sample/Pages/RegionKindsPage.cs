@@ -170,6 +170,7 @@ public sealed class RegionKindsPage : UserControl, IDisposable
         var lineMode = new RadioButton { Content = "Draw Line", FontSize = 12 };
         var polylineMode = new RadioButton { Content = "Draw Polyline", FontSize = 12 };
         var polygonMode = new RadioButton { Content = "Draw Polygon", FontSize = 12 };
+        var pointMode = new RadioButton { Content = "Place Point", FontSize = 12 };
         var circleMode = new RadioButton { Content = "Draw Custom Circle", FontSize = 12 };
 
         selectMode.IsCheckedChanged += (_, _) => { if (selectMode.IsChecked == true) _controller.ActiveDrawTypeId = null; };
@@ -178,6 +179,7 @@ public sealed class RegionKindsPage : UserControl, IDisposable
         lineMode.IsCheckedChanged += (_, _) => { if (lineMode.IsChecked == true) _controller.ActiveDrawTypeId = LineRegion.LineTypeId; };
         polylineMode.IsCheckedChanged += (_, _) => { if (polylineMode.IsChecked == true) _controller.ActiveDrawTypeId = PolylineRegion.PolylineTypeId; };
         polygonMode.IsCheckedChanged += (_, _) => { if (polygonMode.IsChecked == true) _controller.ActiveDrawTypeId = PolygonRegion.PolygonTypeId; };
+        pointMode.IsCheckedChanged += (_, _) => { if (pointMode.IsChecked == true) _controller.ActiveDrawTypeId = PointRegion.PointTypeId; };
         circleMode.IsCheckedChanged += (_, _) => { if (circleMode.IsChecked == true) _controller.ActiveDrawTypeId = CircleRegion.CircleTypeId; };
 
         controlsPanel.Children.Add(selectMode);
@@ -186,6 +188,7 @@ public sealed class RegionKindsPage : UserControl, IDisposable
         controlsPanel.Children.Add(lineMode);
         controlsPanel.Children.Add(polylineMode);
         controlsPanel.Children.Add(polygonMode);
+        controlsPanel.Children.Add(pointMode);
         controlsPanel.Children.Add(circleMode);
 
         _aspectRatioLockCheckbox = new CheckBox { Content = "Lock Aspect Ratio", IsChecked = false, Margin = new Thickness(0, 2, 0, 0), FontSize = 12 };

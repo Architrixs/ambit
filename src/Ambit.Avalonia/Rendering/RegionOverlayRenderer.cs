@@ -38,6 +38,12 @@ public sealed class RegionOverlayRenderer : IDisposable
     public Func<IRegion, double, RegionStyle?>? StyleFormatter { get; set; }
 
     /// <summary>
+    /// Gets or sets an optional filter deciding which regions are drawn, labels, decorations and handles included.
+    /// <see langword="null"/> draws everything. The region list itself is never changed.
+    /// </summary>
+    public Func<IRegion, bool>? IsVisible { get; set; }
+
+    /// <summary>
     /// Gets the duration of the last render pass in milliseconds.
     /// </summary>
     public double LastRenderTimeMs { get; private set; }
@@ -85,6 +91,7 @@ public sealed class RegionOverlayRenderer : IDisposable
         for (var index = 0; index < regions.Count; index++)
         {
             var region = regions[index];
+            if (IsVisible is { } isVisible && !isVisible(region)) continue;
             var effectiveRegion = region;
             if (StyleFormatter?.Invoke(region, zoom) is { } overrideStyle)
             {
@@ -200,7 +207,7 @@ public sealed class RegionOverlayRenderer : IDisposable
         ICoordinateTransform transform)
     {
         _resources.ConfigureHandlePaints(style);
-        var radius = (float)style.RadiusPixels;
+        var radius = (float)(style.RadiusPixels * Math.Max(1.0, state.HandleScale));
 
         for (var index = 0; index < handles.Count; index++)
         {

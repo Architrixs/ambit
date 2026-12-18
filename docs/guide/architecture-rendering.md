@@ -27,3 +27,19 @@ public interface ICoordinateTransform
 ```
 
 `AmbitViewer` implements this and handles pan, zoom, and letterboxing for you.
+
+## Hiding regions
+
+Set a filter on the controller and hidden shapes vanish: not drawn, not hoverable, not selectable. They stay in `Regions` and in your saved data.
+
+```csharp
+controller.IsRegionVisible = r => !hiddenIds.Contains(r.Id);
+// later, after hiddenIds changes:
+controller.InvalidateVisibility();
+```
+
+For a passive `RegionOverlayControl`, use `VisibilityFilter` and `InvalidateVisibility()` instead.
+
+## Touch
+
+Handles grow a bit when the last pointer was touch or pen, so what you see matches what you can grab. `controller.LastPointerKind` tells you which one it was.
