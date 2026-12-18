@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentAssertions;
 using Xunit;
 
@@ -281,5 +282,201 @@ public sealed class RegionHistoryTests
         FluentActions.Invoking(() => new RegionHistory(null!, Registry)).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => new RegionHistory(c, null!)).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => new RegionHistory(c, Registry, 0)).Should().Throw<ArgumentOutOfRangeException>();
+    }
+    [Fact]
+    public void ToggleDecorationClick_IsUndoable_EvenThoughRevisionDoesNotMove()
+    {
+        var registry = new RegionTypeRegistry().RegisterBuiltInTypes();
+        registry.Register(new ToggleDotFactory());
+        var dot = new ToggleDot(new NormalizedPoint(0.2, 0.2));
+        var rect = Rect(0.1, 0.1, 0.3, 0.3, decorations: [dot]);
+        var c = new RegionEditController { CoordinateTransform = IdentityTransform.Default };
+        c.SetRegions([rect]);
+        using var h = new RegionHistory(c, registry);
+        c.History = h;
+        var revision = rect.Revision;
+
+        c.OnPointerPressed(new ControlPoint(200, 200));
+        c.OnPointerReleased(new ControlPoint(200, 200));
+        dot.On.Should().BeTrue();
+        rect.Revision.Should().Be(revision);
+        h.CanUndo.Should().BeTrue();
+
+        h.Undo().Should().BeTrue();
+        ((ToggleDot)c.Regions[0].Decorations[0]).On.Should().BeFalse();
+        h.Redo().Should().BeTrue();
+        ((ToggleDot)c.Regions[0].Decorations[0]).On.Should().BeTrue();
+    }
+
+    [Fact]
+    public void FirstEditAfterUndo_RecordsOnlyRealChanges()
+    {
+        var a = Rect(0.1, 0.1, 0.2, 0.2);
+        var b = Rect(0.5, 0.5, 0.6, 0.6);
+        var (c, h) = Create(100, a, b);
+        c.Select(a.Id);
+        c.Execute(EditorCommand.NudgeRightLarge);
+        h.Undo().Should().BeTrue();
+
+        // A no-op event on the restored instances adds nothing; a real edit on one of them is recorded and undoable.
+        c.RefreshAttachments();
+        h.CanUndo.Should().BeFalse();
+        var restoredB = c.Regions.Single(r => r.Id == b.Id);
+        var before = Full(Registry, c);
+        c.Select(restoredB.Id);
+        c.Execute(EditorCommand.NudgeDownLarge).Should().BeTrue();
+        h.Undo().Should().BeTrue();
+        Full(Registry, c).Should().Be(before);
+    }
+
+    // Model-based check: after random edits, undos and redos the controller always holds exactly the state a full,
+    // uncached serialization saw at that step, so the per-region cache never hides or invents a change.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void RandomEditsUndoRedo_MatchFullSerialization(int seed)
+    {
+        var registry = new RegionTypeRegistry().RegisterBuiltInTypes();
+        registry.Register(new ToggleDotFactory());
+        var rnd = new Random(seed);
+        var regions = new List<IEditableRegion>();
+        for (var i = 0; i < 12; i++)
+        {
+            var x = 0.05 + (i % 4) * 0.22;
+            var y = 0.05 + (i / 4) * 0.3;
+            regions.Add((i % 3) switch
+            {
+                0 => Rect(x, y, x + 0.12, y + 0.12, decorations: [new ToggleDot(new NormalizedPoint(x + 0.06, y + 0.06))]),
+                1 => new TextRegion(new NormalizedPoint(x, y), "note " + i, Style),
+                _ => new ArrowRegion(new NormalizedPoint(x + 0.15, y + 0.2), new NormalizedPoint(x + 0.1, y + 0.15),
+                    new NormalizedPoint(x + 0.05, y + 0.1), Style, tailAttachedRegionId: regions[i - 1].Id),
+            });
+        }
+
+        var c = new RegionEditController { CoordinateTransform = IdentityTransform.Default };
+        c.SetRegions(regions);
+        using var h = new RegionHistory(c, registry, capacity: 1000);
+        c.History = h;
+        var undo = new Stack<string>();
+        var redo = new Stack<string>();
+        undo.Push(Full(registry, c));
+
+        for (var step = 0; step < 150; step++)
+        {
+            var roll = rnd.Next(10);
+            if (roll < 2)
+            {
+                var expected = undo.Count > 1;
+                h.Undo().Should().Be(expected);
+                if (expected) redo.Push(undo.Pop());
+                Full(registry, c).Should().Be(undo.Peek());
+                continue;
+            }
+
+            if (roll < 3)
+            {
+                var expected = redo.Count > 0;
+                h.Redo().Should().Be(expected);
+                if (expected) undo.Push(redo.Pop());
+                Full(registry, c).Should().Be(undo.Peek());
+                continue;
+            }
+
+            if (c.Regions.Count == 0) break;
+            var region = c.Regions[rnd.Next(c.Regions.Count)];
+            switch (roll)
+            {
+                case 3:
+                    c.Select(region.Id);
+                    c.Execute(rnd.Next(2) == 0 ? EditorCommand.NudgeRightLarge : EditorCommand.NudgeDownLarge);
+                    break;
+                case 4:
+                    if (region.Decorations.Count > 0)
+                    {
+                        var p = IdentityTransform.Default.ToControlSpace(region.Decorations[0].Anchor);
+                        c.OnPointerPressed(p);
+                        c.OnPointerReleased(p);
+                    }
+
+                    break;
+                case 5:
+                    if (region is TextRegion note) c.CommitText(note.Id, note.Text + "!");
+                    else c.CommitText(region.Id, "label " + step);
+                    break;
+                case 6:
+                    var b = region.Bounds;
+                    var from = IdentityTransform.Default.ToControlSpace(new NormalizedPoint((b.Left + b.Right) / 2, (b.Top + b.Bottom) / 2));
+                    c.OnPointerPressed(from);
+                    c.OnPointerMoved(new ControlPoint(from.X + rnd.Next(-40, 40), from.Y + rnd.Next(-40, 40)));
+                    c.OnPointerMoved(new ControlPoint(from.X + rnd.Next(-40, 40), from.Y + rnd.Next(-40, 40)));
+                    c.OnPointerReleased(new ControlPoint(from.X + 5, from.Y + 5));
+                    break;
+                case 7:
+                    c.Select(region.Id);
+                    c.Select(c.Regions[rnd.Next(c.Regions.Count)].Id, additive: true);
+                    if (!c.GroupSelected()) c.UngroupSelected();
+                    break;
+                case 8:
+                    if (rnd.Next(3) == 0)
+                    {
+                        c.Select(region.Id);
+                        c.DeleteSelected();
+                    }
+                    else
+                    {
+                        Draw(c, rnd.Next(50, 800), rnd.Next(850, 950));
+                    }
+
+                    break;
+                default:
+                    c.RefreshAttachments();
+                    break;
+            }
+
+            var now = Full(registry, c);
+            if (now != undo.Peek())
+            {
+                undo.Push(now);
+                redo.Clear();
+            }
+
+            h.CanUndo.Should().Be(undo.Count > 1);
+            h.CanRedo.Should().Be(redo.Count > 0);
+        }
+    }
+
+    private static string Full(IRegionTypeRegistry registry, RegionEditController c) =>
+        string.Join("\n", c.Regions.Select(r => JsonSerializer.Serialize(registry.ToDto(r))));
+
+    private sealed class ToggleDot(NormalizedPoint anchor, bool on = false) : IToggleDecoration
+    {
+        public string TypeId => ToggleDotFactory.Id;
+
+        public NormalizedPoint Anchor { get; set; } = anchor;
+
+        public bool IsInteractive => true;
+
+        public bool On { get; private set; } = on;
+
+        public void Toggle() => On = !On;
+    }
+
+    private sealed class ToggleDotFactory : IDecorationFactory
+    {
+        public const string Id = "test-toggle-dot";
+
+        public string TypeId => Id;
+
+        public IDecoration Create(DecorationDto dto) => new ToggleDot(dto.Anchor, dto.Properties.GetValueOrDefault("on") == "1");
+
+        public DecorationDto ToDto(IDecoration decoration) => new()
+        {
+            TypeId = Id,
+            Anchor = decoration.Anchor,
+            IsInteractive = true,
+            Properties = new Dictionary<string, string?> { ["on"] = ((ToggleDot)decoration).On ? "1" : "0" },
+        };
     }
 }

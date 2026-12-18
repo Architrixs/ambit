@@ -11,7 +11,18 @@ namespace Ambit;
 /// Added, Removed and Modified changes each become one step. A <see cref="RegionsChangeKind.Reset"/> that the history did not
 /// cause itself (the host called <see cref="RegionEditController.SetRegions"/>) starts over: both stacks are cleared and the new
 /// regions become the baseline. Two snapshots that serialize to the same JSON are treated as equal, so no-op events add no step.
-/// Unchanged regions share their snapshot between steps, so a step costs memory roughly in proportion to what changed.
+/// <para>
+/// A step costs time and memory roughly in proportion to what changed. Each region's serialized form is cached against the
+/// region instance and its <see cref="IRegion.Revision"/>, so only regions whose revision moved, regions that are new
+/// instances, and regions named in the reported <see cref="RegionsChangedEventArgs.RegionIds"/> are serialized again; every
+/// other region reuses the DTO and JSON of the previous step.
+/// </para>
+/// <para>
+/// The ids in the event matter for state that changes without bumping <see cref="IRegion.Revision"/>, such as an
+/// <see cref="IToggleDecoration"/> flipped by a click (the controller reports it as <see cref="RegionsChangeKind.Modified"/>).
+/// If you mutate a region from outside the controller without bumping its revision, report it the same way, or call
+/// <see cref="Clear"/>; a host <see cref="RegionEditController.SetRegions"/> always re-serializes everything.
+/// </para>
 /// </remarks>
 public sealed class RegionHistory : IDisposable
 {
@@ -19,6 +30,11 @@ public sealed class RegionHistory : IDisposable
     private readonly IRegionTypeRegistry _registry;
     private readonly List<Snapshot> _undo = [];
     private readonly Stack<Snapshot> _redo = new();
+    // Ids the controller reported since the last capture; they are serialized again even if their revision did not move.
+    private readonly HashSet<Guid> _dirty = [];
+    // The serialized form of each region in the current snapshot, keyed by instance (never by id: undo restores new
+    // instances with the same ids and a fresh revision counter).
+    private Dictionary<IEditableRegion, CacheEntry> _cache = new(ReferenceEqualityComparer.Instance);
     private Snapshot _current;
     private bool _restoring;
     private bool _disposed;
@@ -40,7 +56,7 @@ public sealed class RegionHistory : IDisposable
         _controller = controller;
         _registry = registry;
         Capacity = capacity;
-        _current = Capture(null);
+        _current = Capture(useCache: false);
         _controller.RegionsChanged += OnRegionsChanged;
     }
 
@@ -141,6 +157,8 @@ public sealed class RegionHistory : IDisposable
             return;
         }
 
+        foreach (var id in e.RegionIds) _dirty.Add(id);
+
         if (_batchDepth > 0)
         {
             _batchDirty = true;
@@ -154,13 +172,13 @@ public sealed class RegionHistory : IDisposable
     {
         _undo.Clear();
         _redo.Clear();
-        _current = Capture(null);
+        _current = Capture(useCache: false);
         OnChanged();
     }
 
     private void Record()
     {
-        var next = Capture(_current);
+        var next = Capture(useCache: true);
         if (next.SameAs(_current)) return;
 
         _undo.Add(_current);
@@ -176,6 +194,14 @@ public sealed class RegionHistory : IDisposable
         var regions = new List<IEditableRegion>(snapshot.Dtos.Length);
         foreach (var dto in snapshot.Dtos) regions.Add(_registry.CreateRegion(dto));
 
+        // Seed the cache so the first edit after an undo or redo doesn't re-serialize everything. Revisions are read before
+        // SetRegions, so a region the controller changes while loading (an arrow snapping, a note re-measuring) misses.
+        var cache = new Dictionary<IEditableRegion, CacheEntry>(regions.Count, ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < regions.Count; i++)
+        {
+            cache.TryAdd(regions[i], new CacheEntry(regions[i].Revision, snapshot.Dtos[i], snapshot.Keys[i]));
+        }
+
         _restoring = true;
         try
         {
@@ -185,48 +211,56 @@ public sealed class RegionHistory : IDisposable
         {
             _restoring = false;
         }
+
+        _cache = cache;
+        _dirty.Clear();
     }
 
-    private Snapshot Capture(Snapshot? previous)
+    private Snapshot Capture(bool useCache)
     {
         var regions = _controller.Regions;
         var dtos = new RegionDto[regions.Count];
         var keys = new string[regions.Count];
+        var cache = new Dictionary<IEditableRegion, CacheEntry>(regions.Count, ReferenceEqualityComparer.Instance);
         for (var i = 0; i < regions.Count; i++)
         {
-            var dto = _registry.ToDto(regions[i]);
-            var key = JsonSerializer.Serialize(dto);
-            if (previous is not null && previous.TryFind(dto.Id, key, out var shared)) dto = shared;
-            dtos[i] = dto;
-            keys[i] = key;
+            var region = regions[i];
+            var revision = region.Revision;
+            CacheEntry entry;
+            if (useCache && _cache.TryGetValue(region, out var cached) && cached.Revision == revision && !_dirty.Contains(region.Id))
+            {
+                entry = cached;
+            }
+            else
+            {
+                var dto = _registry.ToDto(region);
+                var key = JsonSerializer.Serialize(dto);
+                // Keep sharing the previous DTO when a reported region turns out unchanged.
+                entry = useCache && _cache.TryGetValue(region, out cached) && string.Equals(cached.Key, key, StringComparison.Ordinal)
+                    ? cached with { Revision = revision }
+                    : new CacheEntry(revision, dto, key);
+            }
+
+            dtos[i] = entry.Dto;
+            keys[i] = entry.Key;
+            cache.TryAdd(region, entry);
         }
 
+        _cache = cache;
+        _dirty.Clear();
         return new Snapshot(dtos, keys);
     }
 
     private void OnChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
+    private readonly record struct CacheEntry(int Revision, RegionDto Dto, string Key);
+
     private sealed class Snapshot(RegionDto[] dtos, string[] keys)
     {
         public RegionDto[] Dtos { get; } = dtos;
 
-        private string[] Keys { get; } = keys;
+        public string[] Keys { get; } = keys;
 
         public bool SameAs(Snapshot other) => Keys.AsSpan().SequenceEqual(other.Keys);
-
-        public bool TryFind(Guid id, string key, out RegionDto dto)
-        {
-            for (var i = 0; i < Dtos.Length; i++)
-            {
-                if (Dtos[i].Id == id && string.Equals(Keys[i], key, StringComparison.Ordinal))
-                {
-                    dto = Dtos[i];
-                    return true;
-                }
-            }
-
-            dto = null!;
-            return false;
-        }
     }
 }

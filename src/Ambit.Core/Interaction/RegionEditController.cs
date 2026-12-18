@@ -253,7 +253,8 @@ public sealed partial class RegionEditController
         ArgumentNullException.ThrowIfNull(regions);
         _regions.Clear();
         _regions.AddRange(regions);
-        _selection.Prune(id => _regions.Exists(r => r.Id == id) && IsVisibleId(id));
+        InvalidateRegionLookup();
+        _selection.Prune(id => FindRegion(id) is not null && IsVisibleId(id));
         // Snap loaded arrows to their targets (and detach dangling ones); Reset already tells the host everything changed.
         ResolveAttachments();
         _attachmentDirty.Clear();
@@ -362,6 +363,7 @@ public sealed partial class RegionEditController
             case HitTestKind.Handle:
                 SelectCore(hit.Region!.Id);
                 _drag.BeginHandle(hit.Region, hit.HandleIndex!.Value, normalizedPoint);
+                _dragAttachments = null;
                 State = RegionEditState.DraggingHandle;
                 OnRenderStateChanged();
                 break;
@@ -377,6 +379,7 @@ public sealed partial class RegionEditController
                 // Pressing an already-selected body keeps the multi-selection so all of it moves together.
                 if (!_selection.Contains(hit.Region!.Id)) SelectCore(hit.Region.Id);
                 _drag.BeginBody(_regions.Where(r => _selection.Contains(r.Id)), normalizedPoint);
+                _dragAttachments = null;
                 State = RegionEditState.DraggingRegion;
                 OnCursorChanged(EditorCursor.SizeAll);
                 OnRenderStateChanged();
@@ -422,7 +425,7 @@ public sealed partial class RegionEditController
             case RegionEditState.DraggingHandle:
             case RegionEditState.DraggingRegion:
                 _drag.Update(normalizedPoint);
-                ResolveAttachments();
+                ResolveDragAttachments();
                 OnRenderStateChanged();
                 break;
 
@@ -517,6 +520,7 @@ public sealed partial class RegionEditController
             }
 
             _regions.Add(region);
+            InvalidateRegionLookup();
             // The Added event covers the new region, so its snap doesn't need a separate Modified.
             ResolveAttachments();
             _attachmentDirty.Clear();
@@ -546,6 +550,7 @@ public sealed partial class RegionEditController
 
         var removed = _regions.Where(r => set.Contains(r.Id)).Select(r => r.Id).ToArray();
         _regions.RemoveAll(r => set.Contains(r.Id));
+        InvalidateRegionLookup();
         _selection.Clear();
         if (removed.Length == 0) return false;
 
@@ -571,6 +576,7 @@ public sealed partial class RegionEditController
     public void CancelActiveOperation()
     {
         _drag.Clear();
+        _dragAttachments = null;
         _drawing = null;
         _paintStroke = null;
         ClearMarquee();
@@ -615,7 +621,7 @@ public sealed partial class RegionEditController
     {
         var filter = _isRegionVisible;
         if (filter is null) return true;
-        var region = _regions.Find(r => r.Id == id);
+        var region = FindRegion(id);
         return region is null || filter(region);
     }
 
@@ -722,6 +728,7 @@ public sealed partial class RegionEditController
         var tailDragged = moved && _drag.IsHandleDrag && _drag.HandleIndex == 0 ? _drag.Targets[0] as IAttachingRegion : null;
         var ids = _drag.Targets.Select(r => r.Id).ToArray();
         _drag.Clear();
+        _dragAttachments = null;
         State = RegionEditState.Idle;
 
         if (tailDragged is not null && CoordinateTransform is { } transform)

@@ -6,6 +6,15 @@ public sealed partial class RegionEditController
     // RegionsChanged event; drained into the Modified event raised when the gesture commits.
     private readonly HashSet<Guid> _attachmentDirty = [];
 
+    // Id -> region lookup, rebuilt lazily after the list itself changes (SetRegions, a committed drawing, a delete).
+    // The first region wins for duplicate ids, matching List.Find.
+    private readonly Dictionary<Guid, IEditableRegion> _regionsById = [];
+    private bool _regionsByIdStale = true;
+
+    // The attached regions a drag in progress can move: dragged arrows and arrows whose target is dragged.
+    // Collected on the first move of a gesture so each pointer move re-snaps only those.
+    private List<IAttachingRegion>? _dragAttachments;
+
     /// <summary>
     /// Re-snaps every attached tail to its target and raises <see cref="RegionsChanged"/> (<see cref="RegionsChangeKind.Modified"/>)
     /// for the regions that moved. The controller does this itself after its own edits; call it after changing a target
@@ -25,28 +34,86 @@ public sealed partial class RegionEditController
     /// </summary>
     private void ResolveAttachments()
     {
-        // While the tail handle is being dragged the pointer decides where the tail is; it is attached or
-        // detached on release (see CommitDrag), so don't pull it back to the old target meanwhile.
-        var tailDragged = _drag.IsHandleDrag && _drag.HandleIndex == 0 ? _drag.Targets[0] : null;
+        var tailDragged = TailDraggedRegion();
+        foreach (var region in _regions)
+        {
+            if (region is IAttachingRegion attaching) ResolveAttachment(attaching, tailDragged);
+        }
+    }
+
+    /// <summary>
+    /// The per-move counterpart of <see cref="ResolveAttachments"/>: only re-snaps attached regions that the current
+    /// drag can affect. Nothing else moved, so the result matches a full resolve; commit still runs the full one.
+    /// </summary>
+    private void ResolveDragAttachments()
+    {
+        _dragAttachments ??= CollectDragAttachments();
+        if (_dragAttachments.Count == 0) return;
+
+        var tailDragged = TailDraggedRegion();
+        foreach (var attaching in _dragAttachments) ResolveAttachment(attaching, tailDragged);
+    }
+
+    private List<IAttachingRegion> CollectDragAttachments()
+    {
+        var result = new List<IAttachingRegion>();
+        var targets = _drag.Targets;
+        if (targets.Count == 0) return result;
+
+        var moved = new HashSet<Guid>(targets.Count);
+        foreach (var target in targets) moved.Add(target.Id);
 
         foreach (var region in _regions)
         {
-            if (region is not IAttachingRegion attaching || attaching.TailAttachedRegionId is not { } targetId) continue;
-            if (ReferenceEquals(region, tailDragged)) continue;
-
-            var target = targetId == region.Id ? null : _regions.Find(r => r.Id == targetId);
-            if (target is null || target is IAttachingRegion)
+            if (region is IAttachingRegion { TailAttachedRegionId: { } targetId } attaching
+                && (moved.Contains(region.Id) || moved.Contains(targetId)))
             {
-                attaching.TailAttachedRegionId = null;
-                _attachmentDirty.Add(region.Id);
-                continue;
+                result.Add(attaching);
             }
-
-            // Translating the arrow body on its own keeps it attached: the other points move with it, the tail
-            // simply snaps back onto the target edge. Detach by dragging the tail handle away instead.
-            if (attaching.SnapTailTo(target.Bounds)) _attachmentDirty.Add(region.Id);
         }
+
+        return result;
     }
+
+    // While the tail handle is being dragged the pointer decides where the tail is; it is attached or
+    // detached on release (see CommitDrag), so don't pull it back to the old target meanwhile.
+    private IEditableRegion? TailDraggedRegion() =>
+        _drag.IsHandleDrag && _drag.HandleIndex == 0 ? _drag.Targets[0] : null;
+
+    private void ResolveAttachment(IAttachingRegion attaching, IEditableRegion? tailDragged)
+    {
+        if (attaching.TailAttachedRegionId is not { } targetId || ReferenceEquals(attaching, tailDragged)) return;
+
+        var target = targetId == attaching.Id ? null : FindRegion(targetId);
+        if (target is null || target is IAttachingRegion)
+        {
+            attaching.TailAttachedRegionId = null;
+            _attachmentDirty.Add(attaching.Id);
+            return;
+        }
+
+        // Translating the arrow body on its own keeps it attached: the other points move with it, the tail
+        // simply snaps back onto the target edge. Detach by dragging the tail handle away instead.
+        if (attaching.SnapTailTo(target.Bounds)) _attachmentDirty.Add(attaching.Id);
+    }
+
+    /// <summary>
+    /// Finds a region by id through a lookup that is rebuilt after the region list changes.
+    /// </summary>
+    private IEditableRegion? FindRegion(Guid id)
+    {
+        if (_regionsByIdStale)
+        {
+            _regionsById.Clear();
+            foreach (var region in _regions) _regionsById.TryAdd(region.Id, region);
+            _regionsByIdStale = false;
+        }
+
+        return _regionsById.GetValueOrDefault(id);
+    }
+
+    // Call after every change to the membership of _regions.
+    private void InvalidateRegionLookup() => _regionsByIdStale = true;
 
     /// <summary>
     /// Detaches regions whose target is in <paramref name="removedIds"/>.

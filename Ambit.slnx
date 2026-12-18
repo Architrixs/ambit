@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Ambit.Benchmarks/Ambit.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Ambit.Sample/Ambit.Sample.csproj" />
     <Project Path="samples/Ambit.Sample.Browser/Ambit.Sample.Browser.csproj" />
