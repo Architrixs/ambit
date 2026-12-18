@@ -46,6 +46,20 @@ public sealed class RegionRenderState
     public double HandleScale { get; init; } = 1.0;
 
     /// <summary>
+    /// Gets the rubber-band selection rectangle while one is being dragged, otherwise <see langword="null"/>.
+    /// </summary>
+    public NormalizedBounds? MarqueeBounds { get; init; }
+
+    /// <summary>
+    /// Determines whether a region should show its selection handles: the primary region when several are
+    /// selected, or the one selected region otherwise.
+    /// </summary>
+    /// <param name="id">The region identifier.</param>
+    /// <returns><see langword="true"/> if handles should be drawn.</returns>
+    public bool ShowsSelectionHandles(Guid id) =>
+        SelectedRegionIds is { Count: > 1 } ? id == SelectedRegionId : IsSelected(id);
+
+    /// <summary>
     /// Determines whether a region is selected (primary or part of <see cref="SelectedRegionIds"/>).
     /// </summary>
     /// <param name="id">The region identifier.</param>

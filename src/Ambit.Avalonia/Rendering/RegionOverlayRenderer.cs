@@ -16,6 +16,10 @@ public sealed class RegionOverlayRenderer : IDisposable
         Placement = LabelPlacement.TopLeft
     };
 
+    private static readonly SKColor MarqueeStrokeColor = new(0x3B, 0x82, 0xF6);
+    private static readonly SKColor MarqueeFillColor = new(0x3B, 0x82, 0xF6, 0x28);
+    private static readonly SKPathEffect MarqueeDash = SKPathEffect.CreateDash([4f, 3f], 0f);
+
     private readonly RegionRenderRegistry _registry;
     private readonly SkiaRenderResources _resources;
     private readonly HeatmapRenderer _heatmapRenderer;
@@ -112,10 +116,15 @@ public sealed class RegionOverlayRenderer : IDisposable
                 LabelDecorationRenderer.DrawLabel(canvas, labelAnchor, effectiveRegion.Label, labelStyle, transform, _resources);
             }
 
-            if (effectiveRegion is IHandleProvider handleProvider && (state.IsSelected(effectiveRegion.Id) || effectiveRegion.Id == state.HoveredRegionId))
+            if (effectiveRegion is IHandleProvider handleProvider && (state.ShowsSelectionHandles(effectiveRegion.Id) || effectiveRegion.Id == state.HoveredRegionId))
             {
                 RenderHandles(canvas, handleProvider.GetHandles(), effectiveRegion.Style.DefaultHandleStyle, state, transform);
             }
+        }
+
+        if (state.MarqueeBounds is { } marquee)
+        {
+            RenderMarquee(canvas, marquee, transform);
         }
 
         canvas.Restore();
@@ -197,6 +206,22 @@ public sealed class RegionOverlayRenderer : IDisposable
             fillPaint.Color = new SKColor(255, 255, 255, 60); // Subtle light highlight overlay for hovered cell
             canvas.DrawRect(new SKRect(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y), fillPaint);
         }
+    }
+
+    private void RenderMarquee(SKCanvas canvas, NormalizedBounds bounds, ICoordinateTransform transform)
+    {
+        var topLeft = RenderingUtilities.ToSkPoint(transform, new NormalizedPoint(bounds.Left, bounds.Top));
+        var bottomRight = RenderingUtilities.ToSkPoint(transform, new NormalizedPoint(bounds.Right, bounds.Bottom));
+        var rect = new SKRect(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y);
+
+        var fill = _resources.FillPaint;
+        fill.Color = MarqueeFillColor;
+        canvas.DrawRect(rect, fill);
+
+        var stroke = _resources.ConfigureOverlayPaint(MarqueeStrokeColor, 1f);
+        stroke.PathEffect = MarqueeDash;
+        canvas.DrawRect(rect, stroke);
+        stroke.PathEffect = null;
     }
 
     private void RenderHandles(

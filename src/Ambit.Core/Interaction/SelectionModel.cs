@@ -30,6 +30,15 @@ internal sealed class SelectionModel
         return true;
     }
 
+    /// <summary>Adds an id as primary when it is missing, or moves it to the end when present.</summary>
+    public void Add(Guid id)
+    {
+        _ids.Remove(id);
+        _ids.Add(id);
+    }
+
+    public bool Remove(Guid id) => _ids.Remove(id);
+
     public void Toggle(Guid id)
     {
         if (!_ids.Remove(id)) _ids.Add(id);

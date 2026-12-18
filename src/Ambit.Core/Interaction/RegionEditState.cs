@@ -34,4 +34,9 @@ public enum RegionEditState
     /// Cell grid cells are being painted via a drag stroke.
     /// </summary>
     PaintingCells,
+
+    /// <summary>
+    /// A rubber-band rectangle is being dragged to select regions.
+    /// </summary>
+    MarqueeSelecting,
 }

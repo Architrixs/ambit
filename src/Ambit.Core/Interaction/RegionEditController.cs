@@ -7,7 +7,7 @@ namespace Ambit;
 /// It is a thin orchestrator: hit-testing lives in <see cref="HitTester"/>, shape creation in
 /// <see cref="IDrawingTool"/> implementations, and gesture state in small session objects.
 /// </summary>
-public sealed class RegionEditController
+public sealed partial class RegionEditController
 {
     private readonly List<IEditableRegion> _regions = [];
     private readonly HashSet<(int Row, int Col)> _selectedCells = [];
@@ -265,7 +265,7 @@ public sealed class RegionEditController
     public void Select(Guid id, bool additive = false)
     {
         if (!IsVisibleId(id)) return;
-        if (_selection.Select(id, additive)) OnRenderStateChanged();
+        if (SelectGroup(id, additive)) OnRenderStateChanged();
     }
 
     /// <summary>
@@ -275,7 +275,7 @@ public sealed class RegionEditController
     public void ToggleSelection(Guid id)
     {
         if (!IsVisibleId(id)) return;
-        _selection.Toggle(id);
+        ToggleGroup(id);
         OnRenderStateChanged();
     }
 
@@ -299,6 +299,7 @@ public sealed class RegionEditController
             SelectedRegionId = SelectedRegionId,
             SelectedRegionIds = _selection.Ids.Count > 0 ? _selection.Ids.ToArray() : null,
             HoveredHandleIndex = HoveredHandleIndex,
+            MarqueeBounds = MarqueeBounds,
             HoveredCell = _hoveredCell,
             SelectedCells = _selectedCells.Count > 0 ? new HashSet<(int, int)>(_selectedCells) : null,
             LastPointerKind = LastPointerKind,
@@ -329,7 +330,8 @@ public sealed class RegionEditController
     /// </summary>
     /// <param name="controlPoint">The pressed point in control-pixel space.</param>
     /// <param name="kind">The pointing device.</param>
-    public void OnPointerPressed(ControlPoint controlPoint, PointerKind kind = PointerKind.Mouse)
+    /// <param name="modifiers">Keyboard modifiers held; Shift or Ctrl makes a click on a body toggle it and a marquee additive.</param>
+    public void OnPointerPressed(ControlPoint controlPoint, PointerKind kind = PointerKind.Mouse, InputModifiers modifiers = InputModifiers.None)
     {
         TrackPointerKind(kind);
         var transform = CoordinateTransform;
@@ -362,6 +364,13 @@ public sealed class RegionEditController
                 break;
 
             case HitTestKind.Body:
+                if (IsToggleModifier(modifiers))
+                {
+                    ToggleGroup(hit.Region!.Id);
+                    OnRenderStateChanged();
+                    break;
+                }
+
                 // Pressing an already-selected body keeps the multi-selection so all of it moves together.
                 if (!_selection.Contains(hit.Region!.Id)) SelectCore(hit.Region.Id);
                 _drag.BeginBody(_regions.Where(r => _selection.Contains(r.Id)), normalizedPoint);
@@ -371,7 +380,13 @@ public sealed class RegionEditController
                 break;
 
             case HitTestKind.Background:
-                HandleBackgroundPress(normalizedPoint);
+                if (_suppressNextBackgroundPress)
+                {
+                    _suppressNextBackgroundPress = false;
+                    break;
+                }
+
+                BeginMarquee(controlPoint, normalizedPoint, modifiers);
                 break;
         }
     }
@@ -391,6 +406,13 @@ public sealed class RegionEditController
         }
 
         var normalizedPoint = transform.ToNormalizedSpace(controlPoint);
+
+        // A marquee starts as a plain background press and only becomes MarqueeSelecting once the pointer drags.
+        if (_marqueeActive)
+        {
+            UpdateMarquee(controlPoint, normalizedPoint);
+            return;
+        }
 
         switch (State)
         {
@@ -423,6 +445,7 @@ public sealed class RegionEditController
     public void OnPointerReleased(ControlPoint controlPoint, PointerKind kind = PointerKind.Mouse)
     {
         TrackPointerKind(kind);
+        if (_marqueeActive) CommitMarquee(controlPoint);
         switch (State)
         {
             case RegionEditState.DraggingHandle:
@@ -501,6 +524,13 @@ public sealed class RegionEditController
         if (ids.Length == 0) return false;
 
         var set = new HashSet<Guid>(ids);
+        // Deleting any member of a group deletes the whole group (hidden members too).
+        var groups = _regions.Where(r => set.Contains(r.Id) && r.GroupId is not null).Select(r => r.GroupId).ToHashSet();
+        foreach (var region in _regions)
+        {
+            if (region.GroupId is not null && groups.Contains(region.GroupId)) set.Add(region.Id);
+        }
+
         var removed = _regions.Where(r => set.Contains(r.Id)).Select(r => r.Id).ToArray();
         _regions.RemoveAll(r => set.Contains(r.Id));
         _selection.Clear();
@@ -522,6 +552,7 @@ public sealed class RegionEditController
         _drag.Clear();
         _drawing = null;
         _paintStroke = null;
+        ClearMarquee();
         _suppressNextBackgroundPress = false;
         State = RegionEditState.Idle;
         HoveredRegionId = null;
@@ -578,8 +609,7 @@ public sealed class RegionEditController
         OnRenderStateChanged();
     }
 
-    // Selection change without raising events; callers raise RenderStateChanged themselves.
-    private void SelectCore(Guid id) => _selection.Select(id, additive: false);
+    private void SelectCore(Guid id) => SelectGroup(id, additive: false);
 
     private void HandleDecorationPress(HitTestResult hit)
     {

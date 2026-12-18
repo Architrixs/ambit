@@ -146,6 +146,7 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
         }
         hashCode.Add(state.HoveredHandleIndex);
         hashCode.Add(state.HandleScale);
+        hashCode.Add(state.MarqueeBounds);
         if (state.SelectedCells is not null)
         {
             foreach (var cell in state.SelectedCells.OrderBy(static cell => cell.Row).ThenBy(static cell => cell.Col))

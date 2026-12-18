@@ -74,12 +74,12 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
             return;
         }
 
-        // Take keyboard focus on click so Delete/Escape/Enter reach OnKeyDown.
+        // Take keyboard focus on click so shortcuts reach OnKeyDown.
         Focus();
 
         // Always let the controller decide — it handles deselection when clicking background
         // with no hover target (background press clears the selection).
-        _controller.OnPointerPressed(new ControlPoint(point.X, point.Y), ToKind(e.Pointer.Type));
+        _controller.OnPointerPressed(new ControlPoint(point.X, point.Y), ToKind(e.Pointer.Type), ToModifiers(e.KeyModifiers));
         e.Handled = true;
     }
 
@@ -113,21 +113,18 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
         e.Handled = true;
     }
 
+    /// <summary>
+    /// Gets or sets the keyboard shortcut map. <see langword="null"/> or an empty map turns shortcuts off.
+    /// </summary>
+    public EditorKeyBindings? Shortcuts { get; set; } = EditorKeyBindings.Default();
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Key == Key.Escape)
+        if (e.Handled || Shortcuts is not { Count: > 0 } bindings) return;
+
+        if (bindings.TryGet(e, out var action) && _controller.Execute(action))
         {
-            _controller.CancelActiveOperation();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Delete || e.Key == Key.Back)
-        {
-            if (_controller.DeleteSelected()) e.Handled = true;
-        }
-        else if (e.Key == Key.Enter || e.Key == Key.Return)
-        {
-            _controller.CommitDrawing();
             e.Handled = true;
         }
     }
@@ -136,6 +133,15 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
     {
         _contentVersion++;
         InvalidateVisual();
+    }
+
+    private static InputModifiers ToModifiers(KeyModifiers keys)
+    {
+        var result = InputModifiers.None;
+        if (keys.HasFlag(KeyModifiers.Shift)) result |= InputModifiers.Shift;
+        if (keys.HasFlag(KeyModifiers.Control) || keys.HasFlag(KeyModifiers.Meta)) result |= InputModifiers.Ctrl;
+        if (keys.HasFlag(KeyModifiers.Alt)) result |= InputModifiers.Alt;
+        return result;
     }
 
     private static PointerKind ToKind(PointerType type) => type switch

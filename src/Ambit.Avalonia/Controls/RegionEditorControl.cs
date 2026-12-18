@@ -65,6 +65,16 @@ public sealed class RegionEditorControl : AmbitViewer, IDisposable
         set => _heatmapLayer.Heatmap = value;
     }
 
+    /// <summary>
+    /// Gets or sets the keyboard shortcuts, active while the editor has focus. Defaults to <see cref="EditorKeyBindings.Default"/>;
+    /// set <see langword="null"/> or an empty map to turn shortcuts off.
+    /// </summary>
+    public EditorKeyBindings? Shortcuts
+    {
+        get => _drawingLayer.Shortcuts;
+        set => _drawingLayer.Shortcuts = value;
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

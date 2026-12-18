@@ -42,6 +42,22 @@ public sealed class RegionOverlayRendererTests
     }
 
     [Fact]
+    public void Render_DrawsMarqueeRectangle()
+    {
+        using var renderer = new RegionOverlayRenderer();
+        using var surface = SKSurface.Create(new SKImageInfo(800, 600));
+        surface.Canvas.Clear(SKColors.Transparent);
+        var state = new RegionRenderState { MarqueeBounds = new NormalizedBounds(0.25, 0.25, 0.75, 0.75) };
+
+        renderer.Render(surface.Canvas, [], state, new TestCoordinateTransform(800, 600));
+
+        using var bitmap = new SKBitmap(800, 600);
+        surface.ReadPixels(bitmap.Info, bitmap.GetPixels(), bitmap.RowBytes, 0, 0);
+        bitmap.GetPixel(400, 300).Alpha.Should().BeGreaterThan(0);
+        bitmap.GetPixel(50, 50).Alpha.Should().Be(0);
+    }
+
+    [Fact]
     public void Render_WarmedUpLoopStaysWithinSmallManagedAllocationBudget()
     {
         var renderRegistry = new RegionRenderRegistry().RegisterBuiltInRenderers();

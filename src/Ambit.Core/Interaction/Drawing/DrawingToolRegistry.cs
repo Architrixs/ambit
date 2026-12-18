@@ -7,19 +7,20 @@ namespace Ambit;
 public sealed class DrawingToolRegistry
 {
     private readonly Dictionary<string, IDrawingTool> _tools = new(StringComparer.Ordinal);
+    private readonly List<string> _order = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DrawingToolRegistry"/> class.
     /// </summary>
-    /// <param name="includeBuiltIns">When <see langword="true"/>, rectangle, ellipse, line, polygon, polyline and point tools are pre-registered.</param>
+    /// <param name="includeBuiltIns">When <see langword="true"/>, rectangle, ellipse, polygon, polyline, line and point tools are pre-registered, in that order: rectangle, ellipse, polygon, polyline, line, point.</param>
     public DrawingToolRegistry(bool includeBuiltIns = true)
     {
         if (!includeBuiltIns) return;
         Register(new RectangleDrawingTool());
         Register(new EllipseDrawingTool());
-        Register(new LineDrawingTool());
         Register(new PolygonDrawingTool());
         Register(new PolylineDrawingTool());
+        Register(new LineDrawingTool());
         Register(new PointDrawingTool());
     }
 
@@ -30,8 +31,15 @@ public sealed class DrawingToolRegistry
     public void Register(IDrawingTool tool)
     {
         ArgumentNullException.ThrowIfNull(tool);
-        _tools[tool.TypeId] = tool;
+        if (_tools.TryAdd(tool.TypeId, tool)) _order.Add(tool.TypeId);
+        else _tools[tool.TypeId] = tool;
     }
+
+    /// <summary>
+    /// Gets the registered type identifiers in registration order. Replacing a tool keeps its original position.
+    /// Keyboard shortcuts use this order: the first entry is tool 1.
+    /// </summary>
+    public IReadOnlyList<string> TypeIds => _order;
 
     /// <summary>
     /// Attempts to find a registered tool.
