@@ -3,7 +3,7 @@ namespace Ambit;
 /// <summary>
 /// Represents an open polyline editable region.
 /// </summary>
-public sealed class PolylineRegion : IEditableRegion
+public sealed class PolylineRegion : RegionBase
 {
     /// <summary>
     /// The built-in type identifier for polyline regions.
@@ -11,8 +11,6 @@ public sealed class PolylineRegion : IEditableRegion
     public const string PolylineTypeId = "polyline";
 
     private const string VertexHandleKind = "vertex";
-    private readonly IDecoration[] _decorations;
-    private Guid? _groupId;
     private NormalizedPoint[] _vertices;
 
     /// <summary>
@@ -31,64 +29,31 @@ public sealed class PolylineRegion : IEditableRegion
         IEnumerable<IDecoration>? decorations = null,
         string? label = null,
         Guid? groupId = null)
+        : base(id, style, label, decorations, groupId)
     {
         ArgumentNullException.ThrowIfNull(vertices);
-        ArgumentNullException.ThrowIfNull(style);
-        _groupId = groupId;
 
         _vertices = vertices.ToArray();
         if (_vertices.Length < 2)
         {
             throw new ArgumentException("A polyline requires at least two vertices.", nameof(vertices));
         }
-
-        Id = id ?? Guid.NewGuid();
-        Style = style;
-        Label = label;
-        _decorations = decorations?.ToArray() ?? Array.Empty<IDecoration>();
     }
 
     /// <inheritdoc />
-    public Guid Id { get; }
+    public override string TypeId => PolylineTypeId;
 
     /// <inheritdoc />
-    public string TypeId => PolylineTypeId;
+    public override IReadOnlyList<NormalizedPoint> Vertices => _vertices;
 
     /// <inheritdoc />
-    public IReadOnlyList<NormalizedPoint> Vertices => _vertices;
+    public override bool IsOpenPath => true;
 
     /// <inheritdoc />
-    public IReadOnlyList<IDecoration> Decorations => _decorations;
+    public override double Area => 0d;
 
     /// <inheritdoc />
-    public RegionStyle Style { get; }
-
-    /// <inheritdoc />
-    public string? Label { get; }
-
-    /// <inheritdoc />
-    public int Revision { get; private set; }
-
-    /// <inheritdoc />
-    public Guid? GroupId
-    {
-        get => _groupId;
-        set
-        {
-            if (_groupId == value) return;
-            _groupId = value;
-            Revision++;
-        }
-    }
-
-    /// <inheritdoc />
-    public bool IsOpenPath => true;
-
-    /// <inheritdoc />
-    public double Area => 0d;
-
-    /// <inheritdoc />
-    public NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
+    public override NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
 
     private RegionHandle[]? _cachedHandles;
 
@@ -110,11 +75,11 @@ public sealed class PolylineRegion : IEditableRegion
         Array.Copy(_vertices, afterIndex + 1, updated, afterIndex + 2, _vertices.Length - afterIndex - 1);
         _vertices = updated;
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<RegionHandle> GetHandles()
+    public override IReadOnlyList<RegionHandle> GetHandles()
     {
         if (_cachedHandles is not null)
         {
@@ -132,13 +97,13 @@ public sealed class PolylineRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
+    public override bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
     {
         return GeometryUtilities.IsPointNearPolyline(point, _vertices, toleranceNormalized, closed: false);
     }
 
     /// <inheritdoc />
-    public void MoveHandle(int handleIndex, NormalizedPoint newPosition)
+    public override void MoveHandle(int handleIndex, NormalizedPoint newPosition)
     {
         if (handleIndex < 0 || handleIndex >= _vertices.Length)
         {
@@ -146,7 +111,7 @@ public sealed class PolylineRegion : IEditableRegion
         }
 
         _vertices[handleIndex] = newPosition;
-        Revision++;
+        Touch();
         if (_cachedHandles is not null && handleIndex < _cachedHandles.Length)
         {
             _cachedHandles[handleIndex] = new RegionHandle(handleIndex, newPosition, VertexHandleKind);
@@ -158,10 +123,10 @@ public sealed class PolylineRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public void Translate(NormalizedVector delta)
+    public override void Translate(NormalizedVector delta)
     {
         _vertices = GeometryUtilities.TranslateAll(_vertices, delta).ToArray();
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 }

@@ -3,7 +3,7 @@ namespace Ambit;
 /// <summary>
 /// Represents a closed polygonal editable region.
 /// </summary>
-public sealed class PolygonRegion : IEditableRegion
+public sealed class PolygonRegion : RegionBase
 {
     /// <summary>
     /// The built-in type identifier for polygon regions.
@@ -11,8 +11,6 @@ public sealed class PolygonRegion : IEditableRegion
     public const string PolygonTypeId = "polygon";
 
     private const string VertexHandleKind = "vertex";
-    private readonly IDecoration[] _decorations;
-    private Guid? _groupId;
     private NormalizedPoint[] _vertices;
 
     /// <summary>
@@ -31,61 +29,28 @@ public sealed class PolygonRegion : IEditableRegion
         IEnumerable<IDecoration>? decorations = null,
         string? label = null,
         Guid? groupId = null)
+        : base(id, style, label, decorations, groupId)
     {
         ArgumentNullException.ThrowIfNull(vertices);
-        ArgumentNullException.ThrowIfNull(style);
-        _groupId = groupId;
 
         _vertices = vertices.ToArray();
         if (_vertices.Length < 3)
         {
             throw new ArgumentException("A polygon requires at least three vertices.", nameof(vertices));
         }
-
-        Id = id ?? Guid.NewGuid();
-        Style = style;
-        Label = label;
-        _decorations = decorations?.ToArray() ?? Array.Empty<IDecoration>();
     }
 
     /// <inheritdoc />
-    public Guid Id { get; }
+    public override string TypeId => PolygonTypeId;
 
     /// <inheritdoc />
-    public string TypeId => PolygonTypeId;
+    public override IReadOnlyList<NormalizedPoint> Vertices => _vertices;
 
     /// <inheritdoc />
-    public IReadOnlyList<NormalizedPoint> Vertices => _vertices;
+    public override bool IsOpenPath => false;
 
     /// <inheritdoc />
-    public IReadOnlyList<IDecoration> Decorations => _decorations;
-
-    /// <inheritdoc />
-    public RegionStyle Style { get; }
-
-    /// <inheritdoc />
-    public string? Label { get; }
-
-    /// <inheritdoc />
-    public int Revision { get; private set; }
-
-    /// <inheritdoc />
-    public Guid? GroupId
-    {
-        get => _groupId;
-        set
-        {
-            if (_groupId == value) return;
-            _groupId = value;
-            Revision++;
-        }
-    }
-
-    /// <inheritdoc />
-    public bool IsOpenPath => false;
-
-    /// <inheritdoc />
-    public double Area
+    public override double Area
     {
         get
         {
@@ -103,7 +68,7 @@ public sealed class PolygonRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
+    public override NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
 
     private RegionHandle[]? _cachedHandles;
 
@@ -125,11 +90,11 @@ public sealed class PolygonRegion : IEditableRegion
         Array.Copy(_vertices, afterIndex + 1, updated, afterIndex + 2, _vertices.Length - afterIndex - 1);
         _vertices = updated;
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<RegionHandle> GetHandles()
+    public override IReadOnlyList<RegionHandle> GetHandles()
     {
         if (_cachedHandles is not null)
         {
@@ -147,13 +112,13 @@ public sealed class PolygonRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
+    public override bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
     {
         return GeometryUtilities.IsPointInPolygon(point, _vertices, toleranceNormalized);
     }
 
     /// <inheritdoc />
-    public void MoveHandle(int handleIndex, NormalizedPoint newPosition)
+    public override void MoveHandle(int handleIndex, NormalizedPoint newPosition)
     {
         if (handleIndex < 0 || handleIndex >= _vertices.Length)
         {
@@ -161,7 +126,7 @@ public sealed class PolygonRegion : IEditableRegion
         }
 
         _vertices[handleIndex] = newPosition;
-        Revision++;
+        Touch();
         if (_cachedHandles is not null && handleIndex < _cachedHandles.Length)
         {
             _cachedHandles[handleIndex] = new RegionHandle(handleIndex, newPosition, VertexHandleKind);
@@ -173,10 +138,10 @@ public sealed class PolygonRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public void Translate(NormalizedVector delta)
+    public override void Translate(NormalizedVector delta)
     {
         _vertices = GeometryUtilities.TranslateAll(_vertices, delta).ToArray();
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 }

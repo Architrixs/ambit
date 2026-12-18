@@ -84,8 +84,8 @@ controller.RegionsChanged += (_, _) => Save(controller.Regions);
 You don't need to change Ambit itself. Just add a class and register it. The sample shows this with `CircleRegion`.
 
 ```csharp
-// 1. Your shape, just implement IEditableRegion
-public class TriangleRegion : IEditableRegion { ... }
+// 1. Your shape, derive from RegionBase and just write the geometry
+public sealed class TriangleRegion : RegionBase { ... }
 
 // 2. Factory for saving/loading + renderer for drawing
 public class TriangleFactory : IRegionFactory { ... }
@@ -101,6 +101,8 @@ renders.Register(new TriangleRenderer());
 var renderer = new RegionOverlayRenderer(renders);
 var editor = new RegionEditorControl(controller, renderer);
 ```
+
+The full `TriangleRegion` is in [the extensibility guide](docs/guide/extensibility.md).
 
 Same idea for decorations like badges or arrows. Check `samples/Ambit.Sample/Extensibility/` — it adds `CircleRegion` + `DirectionIndicatorDecoration`/`CountBadge` without touching any library code (edge-midpoint handles intentionally omitted from built-ins; add them via a custom region if needed).
 

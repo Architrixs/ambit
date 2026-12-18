@@ -3,7 +3,7 @@ namespace Ambit;
 /// <summary>
 /// Represents an axis-aligned rectangular editable region.
 /// </summary>
-public sealed class RectangleRegion : IEditableRegion
+public sealed class RectangleRegion : RegionBase
 {
     /// <summary>The built-in type identifier for rectangle regions.</summary>
     public const string RectangleTypeId = "rectangle";
@@ -18,8 +18,6 @@ public sealed class RectangleRegion : IEditableRegion
     private const int BottomLeftHandleIndex  = 3;
     private const string CornerHandleKind    = "corner";
 
-    private readonly IDecoration[] _decorations;
-    private Guid? _groupId;
 
     // We store the rectangle as two raw corners (firstCorner, secondCorner) so that
     // handle dragging can freely flip the rectangle by just updating one corner.
@@ -41,15 +39,9 @@ public sealed class RectangleRegion : IEditableRegion
         string? label = null,
         bool lockAspectRatio = false,
         Guid? groupId = null)
+        : base(id, style, label, decorations, groupId)
     {
-        ArgumentNullException.ThrowIfNull(style);
-        _groupId = groupId;
-
-        Id              = id ?? Guid.NewGuid();
-        Style           = style;
-        Label           = label;
         LockAspectRatio = lockAspectRatio;
-        _decorations    = decorations?.ToArray() ?? Array.Empty<IDecoration>();
 
         // Normalise: _corner0 = top-left, _corner1 = bottom-right initially.
         var b = GeometryUtilities.GetBounds([firstCorner, secondCorner]);
@@ -58,47 +50,20 @@ public sealed class RectangleRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public Guid Id { get; }
+    public override string TypeId => RectangleTypeId;
 
     /// <inheritdoc />
-    public string TypeId => RectangleTypeId;
-
-    /// <inheritdoc />
-    public IReadOnlyList<NormalizedPoint> Vertices =>
+    public override IReadOnlyList<NormalizedPoint> Vertices =>
     [
         new NormalizedPoint(Bounds.Left,  Bounds.Top),
         new NormalizedPoint(Bounds.Right, Bounds.Bottom),
     ];
 
     /// <inheritdoc />
-    public IReadOnlyList<IDecoration> Decorations => _decorations;
+    public override bool IsOpenPath => false;
 
     /// <inheritdoc />
-    public RegionStyle Style { get; }
-
-    /// <inheritdoc />
-    public string? Label { get; }
-
-    /// <inheritdoc />
-    public int Revision { get; private set; }
-
-    /// <inheritdoc />
-    public Guid? GroupId
-    {
-        get => _groupId;
-        set
-        {
-            if (_groupId == value) return;
-            _groupId = value;
-            Revision++;
-        }
-    }
-
-    /// <inheritdoc />
-    public bool IsOpenPath => false;
-
-    /// <inheritdoc />
-    public double Area
+    public override double Area
     {
         get
         {
@@ -111,7 +76,7 @@ public sealed class RectangleRegion : IEditableRegion
     public bool LockAspectRatio { get; set; }
 
     /// <summary>Gets the current rectangle bounds (always normalised: left≤right, top≤bottom).</summary>
-    public NormalizedBounds Bounds => new(
+    public override NormalizedBounds Bounds => new(
         Math.Min(_corner0.X, _corner1.X),
         Math.Min(_corner0.Y, _corner1.Y),
         Math.Max(_corner0.X, _corner1.X),
@@ -122,7 +87,7 @@ public sealed class RectangleRegion : IEditableRegion
     // ── IHandleProvider ────────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public IReadOnlyList<RegionHandle> GetHandles()
+    public override IReadOnlyList<RegionHandle> GetHandles()
     {
         if (_cachedHandles is not null)
         {
@@ -143,7 +108,7 @@ public sealed class RectangleRegion : IEditableRegion
     // ── IHitTestable ──────────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
+    public override bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(toleranceNormalized);
         var b = Bounds;
@@ -156,7 +121,7 @@ public sealed class RectangleRegion : IEditableRegion
     // ── IEditableRegion ───────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public void MoveHandle(int handleIndex, NormalizedPoint newPosition)
+    public override void MoveHandle(int handleIndex, NormalizedPoint newPosition)
     {
         if (handleIndex is < TopLeftHandleIndex or > BottomLeftHandleIndex)
             throw new ArgumentOutOfRangeException(nameof(handleIndex));
@@ -170,11 +135,11 @@ public sealed class RectangleRegion : IEditableRegion
             MoveCornerFree(handleIndex, newPosition);
         }
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 
     /// <inheritdoc />
-    public void Translate(NormalizedVector delta)
+    public override void Translate(NormalizedVector delta)
     {
         var b = Bounds;
         var dx = delta.Dx;
@@ -189,7 +154,7 @@ public sealed class RectangleRegion : IEditableRegion
         _corner0 = GeometryUtilities.Translate(_corner0, d);
         _corner1 = GeometryUtilities.Translate(_corner1, d);
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 
     // ── Private helpers ────────────────────────────────────────────────────────

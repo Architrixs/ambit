@@ -3,7 +3,7 @@ namespace Ambit;
 /// <summary>
 /// Represents an editable ellipse defined by an axis-aligned bounding rectangle.
 /// </summary>
-public sealed class EllipseRegion : IEditableRegion
+public sealed class EllipseRegion : RegionBase
 {
     /// <summary>
     /// The built-in type identifier for ellipse regions.
@@ -16,8 +16,6 @@ public sealed class EllipseRegion : IEditableRegion
     private const int BottomLeftHandleIndex = 3;
     private const string CornerHandleKind = "corner";
 
-    private readonly IDecoration[] _decorations;
-    private Guid? _groupId;
     private NormalizedPoint[] _vertices;
 
     /// <summary>
@@ -40,56 +38,23 @@ public sealed class EllipseRegion : IEditableRegion
         string? label = null,
         bool lockAspectRatio = false,
         Guid? groupId = null)
+        : base(id, style, label, decorations, groupId)
     {
-        ArgumentNullException.ThrowIfNull(style);
-        _groupId = groupId;
-
-        Id = id ?? Guid.NewGuid();
-        Style = style;
-        Label = label;
         LockAspectRatio = lockAspectRatio;
-        _decorations = decorations?.ToArray() ?? Array.Empty<IDecoration>();
         _vertices = CreateVertices(firstCorner, secondCorner);
     }
 
     /// <inheritdoc />
-    public Guid Id { get; }
+    public override string TypeId => EllipseTypeId;
 
     /// <inheritdoc />
-    public string TypeId => EllipseTypeId;
+    public override IReadOnlyList<NormalizedPoint> Vertices => _vertices;
 
     /// <inheritdoc />
-    public IReadOnlyList<NormalizedPoint> Vertices => _vertices;
+    public override bool IsOpenPath => false;
 
     /// <inheritdoc />
-    public IReadOnlyList<IDecoration> Decorations => _decorations;
-
-    /// <inheritdoc />
-    public RegionStyle Style { get; }
-
-    /// <inheritdoc />
-    public string? Label { get; }
-
-    /// <inheritdoc />
-    public int Revision { get; private set; }
-
-    /// <inheritdoc />
-    public Guid? GroupId
-    {
-        get => _groupId;
-        set
-        {
-            if (_groupId == value) return;
-            _groupId = value;
-            Revision++;
-        }
-    }
-
-    /// <inheritdoc />
-    public bool IsOpenPath => false;
-
-    /// <inheritdoc />
-    public double Area
+    public override double Area
     {
         get
         {
@@ -106,12 +71,12 @@ public sealed class EllipseRegion : IEditableRegion
     /// <summary>
     /// Gets the current ellipse bounding box.
     /// </summary>
-    public NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
+    public override NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
 
     private RegionHandle[]? _cachedHandles;
 
     /// <inheritdoc />
-    public IReadOnlyList<RegionHandle> GetHandles()
+    public override IReadOnlyList<RegionHandle> GetHandles()
     {
         if (_cachedHandles is not null)
         {
@@ -130,7 +95,7 @@ public sealed class EllipseRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
+    public override bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(toleranceNormalized);
 
@@ -171,7 +136,7 @@ public sealed class EllipseRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public void MoveHandle(int handleIndex, NormalizedPoint newPosition)
+    public override void MoveHandle(int handleIndex, NormalizedPoint newPosition)
     {
         if (handleIndex is < TopLeftHandleIndex or > BottomLeftHandleIndex)
         {
@@ -187,15 +152,15 @@ public sealed class EllipseRegion : IEditableRegion
             MoveCornerFree(handleIndex, newPosition);
         }
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 
     /// <inheritdoc />
-    public void Translate(NormalizedVector delta)
+    public override void Translate(NormalizedVector delta)
     {
         _vertices = GeometryUtilities.TranslateAll(_vertices, delta).ToArray();
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 
     private void MoveCornerFree(int handleIndex, NormalizedPoint newPosition)

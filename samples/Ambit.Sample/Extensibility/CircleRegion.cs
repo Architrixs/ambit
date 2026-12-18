@@ -6,10 +6,9 @@ namespace Ambit.Sample.Extensibility;
 /// <summary>
 /// Sample-only custom region. Not part of Ambit.Core.
 /// </summary>
-public sealed class CircleRegion : IEditableRegion
+public sealed class CircleRegion : RegionBase
 {
     public const string CircleTypeId = "circle";
-    private readonly IDecoration[] _decorations;
     private readonly double _imageAspectRatio;
 
     public CircleRegion(
@@ -20,35 +19,25 @@ public sealed class CircleRegion : IEditableRegion
         Guid? id = null,
         IEnumerable<IDecoration>? decorations = null,
         string? label = null)
+        : base(id, style, label, decorations, groupId: null)
     {
-        Id = id ?? Guid.NewGuid();
         _imageAspectRatio = imageAspectRatio > 0d ? imageAspectRatio : 1d;
         Center = center;
         Radius = Math.Clamp(radius, 0d, GetMaxRadius(center));
-        Style = style;
-        Label = label;
-        _decorations = decorations?.ToArray() ?? Array.Empty<IDecoration>();
     }
 
-    public Guid Id { get; }
-    public string TypeId => CircleTypeId;
-    public IReadOnlyList<NormalizedPoint> Vertices => new[] { Center, new NormalizedPoint(Center.X + Radius, Center.Y) };
-    public IReadOnlyList<IDecoration> Decorations => _decorations;
-    public RegionStyle Style { get; }
-    public string? Label { get; }
-    public int Revision { get; private set; }
-    public Guid? GroupId { get; set; }
-    public bool IsOpenPath => false;
-    public double Area => Math.PI * Radius * GetVerticalRadius();
+    public override string TypeId => CircleTypeId;
+    public override IReadOnlyList<NormalizedPoint> Vertices => new[] { Center, new NormalizedPoint(Center.X + Radius, Center.Y) };
+    public override double Area => Math.PI * Radius * GetVerticalRadius();
 
     public NormalizedPoint Center { get; private set; }
     public double Radius { get; private set; }
 
-    public NormalizedBounds Bounds => new(
+    public override NormalizedBounds Bounds => new(
         Math.Max(0, Center.X - Radius), Math.Max(0, Center.Y - GetVerticalRadius()),
         Math.Min(1, Center.X + Radius), Math.Min(1, Center.Y + GetVerticalRadius()));
 
-    public IReadOnlyList<RegionHandle> GetHandles()
+    public override IReadOnlyList<RegionHandle> GetHandles()
     {
         return new[]
         {
@@ -57,7 +46,7 @@ public sealed class CircleRegion : IEditableRegion
         };
     }
 
-    public bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
+    public override bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
     {
         var radiusX = Radius + toleranceNormalized;
         var radiusY = GetVerticalRadius() + toleranceNormalized;
@@ -68,9 +57,9 @@ public sealed class CircleRegion : IEditableRegion
         return ((dx * dx) + (dy * dy)) <= 1d;
     }
 
-    public void MoveHandle(int handleIndex, NormalizedPoint newPosition)
+    public override void MoveHandle(int handleIndex, NormalizedPoint newPosition)
     {
-        Revision++;
+        Touch();
         if (handleIndex == 0)
         {
             var verticalRadius = GetVerticalRadius();
@@ -85,9 +74,9 @@ public sealed class CircleRegion : IEditableRegion
         }
     }
 
-    public void Translate(NormalizedVector delta)
+    public override void Translate(NormalizedVector delta)
     {
-        Revision++;
+        Touch();
         var verticalRadius = GetVerticalRadius();
         var desired = new NormalizedPoint(Center.X + delta.Dx, Center.Y + delta.Dy);
         var clampedX = Math.Clamp(desired.X, Radius, 1 - Radius);

@@ -3,7 +3,7 @@ namespace Ambit;
 /// <summary>
 /// Represents a two-point editable line region.
 /// </summary>
-public sealed class LineRegion : IEditableRegion
+public sealed class LineRegion : RegionBase
 {
     /// <summary>
     /// The built-in type identifier for line regions.
@@ -11,8 +11,6 @@ public sealed class LineRegion : IEditableRegion
     public const string LineTypeId = "line";
 
     private const string VertexHandleKind = "vertex";
-    private readonly IDecoration[] _decorations;
-    private Guid? _groupId;
     private NormalizedPoint[] _vertices;
 
     /// <summary>
@@ -33,63 +31,30 @@ public sealed class LineRegion : IEditableRegion
         IEnumerable<IDecoration>? decorations = null,
         string? label = null,
         Guid? groupId = null)
+        : base(id, style, label, decorations, groupId)
     {
-        ArgumentNullException.ThrowIfNull(style);
-        _groupId = groupId;
-
-        Id = id ?? Guid.NewGuid();
-        Style = style;
-        Label = label;
-        _decorations = decorations?.ToArray() ?? Array.Empty<IDecoration>();
         _vertices = [start, end];
     }
 
     /// <inheritdoc />
-    public Guid Id { get; }
+    public override string TypeId => LineTypeId;
 
     /// <inheritdoc />
-    public string TypeId => LineTypeId;
+    public override IReadOnlyList<NormalizedPoint> Vertices => _vertices;
 
     /// <inheritdoc />
-    public IReadOnlyList<NormalizedPoint> Vertices => _vertices;
+    public override bool IsOpenPath => true;
 
     /// <inheritdoc />
-    public IReadOnlyList<IDecoration> Decorations => _decorations;
+    public override double Area => 0d;
 
     /// <inheritdoc />
-    public RegionStyle Style { get; }
-
-    /// <inheritdoc />
-    public string? Label { get; }
-
-    /// <inheritdoc />
-    public int Revision { get; private set; }
-
-    /// <inheritdoc />
-    public Guid? GroupId
-    {
-        get => _groupId;
-        set
-        {
-            if (_groupId == value) return;
-            _groupId = value;
-            Revision++;
-        }
-    }
-
-    /// <inheritdoc />
-    public bool IsOpenPath => true;
-
-    /// <inheritdoc />
-    public double Area => 0d;
-
-    /// <inheritdoc />
-    public NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
+    public override NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
 
     private RegionHandle[]? _cachedHandles;
 
     /// <inheritdoc />
-    public IReadOnlyList<RegionHandle> GetHandles()
+    public override IReadOnlyList<RegionHandle> GetHandles()
     {
         if (_cachedHandles is not null)
         {
@@ -105,13 +70,13 @@ public sealed class LineRegion : IEditableRegion
     }
 
     /// <inheritdoc />
-    public bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
+    public override bool HitTestBody(NormalizedPoint point, double toleranceNormalized)
     {
         return GeometryUtilities.IsPointNearSegment(point, _vertices[0], _vertices[1], toleranceNormalized);
     }
 
     /// <inheritdoc />
-    public void MoveHandle(int handleIndex, NormalizedPoint newPosition)
+    public override void MoveHandle(int handleIndex, NormalizedPoint newPosition)
     {
         if (handleIndex is < 0 or > 1)
         {
@@ -122,16 +87,16 @@ public sealed class LineRegion : IEditableRegion
         _vertices[handleIndex] = newPosition;
         UpdateDecorationAnchorsForHandleMove(oldVertices, _vertices);
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 
     /// <inheritdoc />
-    public void Translate(NormalizedVector delta)
+    public override void Translate(NormalizedVector delta)
     {
         var adjusted = GeometryUtilities.ConstrainTranslationToUnitBounds(_vertices, delta);
         _vertices = GeometryUtilities.TranslateAll(_vertices, adjusted).ToArray();
         // Shift anchorable decorations by the same constrained delta so they stay relative to the line.
-        foreach (var dec in _decorations)
+        foreach (var dec in Decorations)
         {
             if (dec is IAnchorableDecoration anchorable)
             {
@@ -139,7 +104,7 @@ public sealed class LineRegion : IEditableRegion
             }
         }
         _cachedHandles = null;
-        Revision++;
+        Touch();
     }
 
     private void UpdateDecorationAnchorsForHandleMove(NormalizedPoint[] oldVertices, NormalizedPoint[] newVertices)
@@ -147,7 +112,7 @@ public sealed class LineRegion : IEditableRegion
         if (oldVertices.Length < 2 || newVertices.Length < 2) return;
         // Preserve each decoration's fractional position along the line so independent
         // indicators near each endpoint stay near that endpoint after a handle drag.
-        foreach (var dec in _decorations)
+        foreach (var dec in Decorations)
         {
             if (dec is not IAnchorableDecoration anchorable) continue;
             var oldT = GeometryUtilities.ProjectPointOntoSegment(anchorable.Anchor, oldVertices[0], oldVertices[1]).Parameter;

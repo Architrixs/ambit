@@ -8,18 +8,51 @@ Say you want a triangle.
 
 **1. Make the shape**
 
+Derive from `RegionBase`. It owns `Id`, `Style`, `Label`, `Decorations`, `GroupId` and the `Revision` counter, so you only write the geometry. Call `Touch()` after every mutation. `IsOpenPath` is virtual (default `false`); override it for line-like shapes.
+
 ```csharp
-public class TriangleRegion : IEditableRegion
+public sealed class TriangleRegion : RegionBase
 {
     public const string TriangleTypeId = "triangle";
-    public Guid Id { get; } = Guid.NewGuid();
-    public string TypeId => TriangleTypeId;
-    public IReadOnlyList<NormalizedPoint> Vertices { get; }
-    public IReadOnlyList<IDecoration> Decorations { get; } = Array.Empty<IDecoration>();
-    public RegionStyle Style { get; }
-    public string? Label { get; }
-    public NormalizedBounds Bounds => GeometryUtilities.GetBounds(Vertices);
-    // ... HitTestBody, MoveHandle, Translate, GetHandles
+
+    private NormalizedPoint[] _vertices;
+
+    public TriangleRegion(
+        IEnumerable<NormalizedPoint> vertices,
+        RegionStyle style,
+        Guid? id = null,
+        IEnumerable<IDecoration>? decorations = null,
+        string? label = null,
+        Guid? groupId = null)
+        : base(id, style, label, decorations, groupId)   // Id, Style, Label, Decorations, GroupId, Revision
+    {
+        _vertices = vertices.ToArray();
+    }
+
+    public override string TypeId => TriangleTypeId;
+    public override IReadOnlyList<NormalizedPoint> Vertices => _vertices;
+    public override NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
+    public override double Area => 0.5 * Math.Abs(
+        (_vertices[1].X - _vertices[0].X) * (_vertices[2].Y - _vertices[0].Y) -
+        (_vertices[2].X - _vertices[0].X) * (_vertices[1].Y - _vertices[0].Y));
+
+    public override IReadOnlyList<RegionHandle> GetHandles() =>
+        _vertices.Select((v, i) => new RegionHandle(i, v, "vertex")).ToArray();
+
+    public override bool HitTestBody(NormalizedPoint point, double toleranceNormalized) =>
+        GeometryUtilities.IsPointInPolygon(point, _vertices, toleranceNormalized);
+
+    public override void MoveHandle(int handleIndex, NormalizedPoint newPosition)
+    {
+        _vertices[handleIndex] = newPosition;
+        Touch();                                          // bump Revision on every mutation
+    }
+
+    public override void Translate(NormalizedVector delta)
+    {
+        _vertices = GeometryUtilities.TranslateAll(_vertices, delta).ToArray();
+        Touch();
+    }
 }
 ```
 
