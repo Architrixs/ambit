@@ -36,7 +36,7 @@ jobs:
         run: dotnet build --no-restore -c Release
 
       - name: Test
-        run: dotnet test tests/Ambit.Core.Tests/Ambit.Core.Tests.csproj --no-build -c Release
+        run: dotnet test Ambit.Libs.slnf --no-build -c Release
 
       - name: Pack
         run: |

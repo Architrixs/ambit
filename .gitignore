@@ -12,3 +12,5 @@ TestResults/
 Thumbs.db
 *.log
 player-log-*.json
+
+*.Backup.tmp

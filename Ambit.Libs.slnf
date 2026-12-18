@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "Ambit.slnx",
+    "projects": [
+      "src/Ambit.Avalonia/Ambit.Avalonia.csproj",
+      "src/Ambit.Core/Ambit.Core.csproj",
+      "tests/Ambit.Avalonia.Tests/Ambit.Avalonia.Tests.csproj",
+      "tests/Ambit.Core.Tests/Ambit.Core.Tests.csproj"
+    ]
+  }
+}
