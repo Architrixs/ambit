@@ -36,6 +36,21 @@ public sealed class RegionDto
     public string? Label { get; init; }
 
     /// <summary>
+    /// The schema version written by the current serializers.
+    /// </summary>
+    public const int CurrentSchemaVersion = 2;
+
+    /// <summary>
+    /// Gets or initializes the optional group identifier shared by regions that move together.
+    /// </summary>
+    public Guid? GroupId { get; init; }
+
+    /// <summary>
+    /// Gets or initializes the schema version; <see langword="null"/> indicates legacy (version 1) data.
+    /// </summary>
+    public int? SchemaVersion { get; init; }
+
+    /// <summary>
     /// Gets or initializes the region-specific serialized property bag.
     /// </summary>
     public IReadOnlyDictionary<string, string?> Properties { get; init; } = new Dictionary<string, string?>();

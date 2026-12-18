@@ -14,32 +14,12 @@ public static class BuiltInFactoryRegistrationExtensions
     {
         ArgumentNullException.ThrowIfNull(registry);
 
-        TryRegister(registry, new RectangleRegionFactory());
-        TryRegister(registry, new PolygonRegionFactory());
-        TryRegister(registry, new PolylineRegionFactory());
-        TryRegister(registry, new LineRegionFactory());
-        TryRegister(registry, new EllipseRegionFactory());
-        TryRegister(registry, new LabelDecorationFactory());
+        registry.TryRegister(new RectangleRegionFactory());
+        registry.TryRegister(new PolygonRegionFactory());
+        registry.TryRegister(new PolylineRegionFactory());
+        registry.TryRegister(new LineRegionFactory());
+        registry.TryRegister(new EllipseRegionFactory());
+        registry.TryRegister(new LabelDecorationFactory());
         return registry;
-    }
-
-    private static void TryRegister(IRegionTypeRegistry registry, IRegionFactory factory)
-    {
-        if (registry is RegionTypeRegistry concrete)
-        {
-            concrete.TryRegister(factory);
-            return;
-        }
-        try { registry.Register(factory); } catch (InvalidOperationException) { }
-    }
-
-    private static void TryRegister(IRegionTypeRegistry registry, IDecorationFactory factory)
-    {
-        if (registry is RegionTypeRegistry concrete)
-        {
-            concrete.TryRegister(factory);
-            return;
-        }
-        try { registry.Register(factory); } catch (InvalidOperationException) { }
     }
 }

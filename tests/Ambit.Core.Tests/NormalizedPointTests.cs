@@ -16,3 +16,14 @@ public sealed class NormalizedPointTests
         point.Y.Should().Be(expectedY);
     }
 }
+
+public class NormalizedPointJsonTests
+{
+    [Fact]
+    public void RoundTripsThroughSystemTextJsonWithoutCustomConverter()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new NormalizedPoint(0.25, 0.75));
+        var back = System.Text.Json.JsonSerializer.Deserialize<NormalizedPoint>(json);
+        Assert.Equal(new NormalizedPoint(0.25, 0.75), back);
+    }
+}

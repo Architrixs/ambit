@@ -63,3 +63,16 @@ Decorations are little extras you attach to a shape, like an arrow or a badge.
 3. Register both, same as above
 
 You can put two badges on one `LineRegion` to get independent arrows at each end. The line itself doesn't need to know anything about arrows.
+
+## Configuration object
+
+`AmbitConfiguration` bundles a registry (built-ins pre-registered) and the default draw style. There is no global state; each instance is independent.
+
+```csharp
+var config = new AmbitConfiguration()
+    .RegisterRegionType(new CircleRegionFactory())
+    .ConfigureDefaultStyle(s => s.With(strokeColorHex: "#F97316"));
+
+controller.RegionTypeRegistry = config.Registry;
+controller.DefaultDrawStyle = config.DefaultRegionStyle;
+```

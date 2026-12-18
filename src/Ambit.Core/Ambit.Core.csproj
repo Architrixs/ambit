@@ -11,10 +11,9 @@
     <RepositoryUrl>https://github.com/Architrixs/ambit</RepositoryUrl>
     <PackageProjectUrl>https://architrixs.github.io/ambit/</PackageProjectUrl>
     <PackageTags>avalonia;skia;annotation;region;overlay;vms</PackageTags>
-    <Version>1.0.5</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <WarningsNotAsErrors>CS0618</WarningsNotAsErrors>
+    
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <RepositoryType>git</RepositoryType>

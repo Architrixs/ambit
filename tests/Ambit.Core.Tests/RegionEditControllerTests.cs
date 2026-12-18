@@ -69,6 +69,10 @@ public class RegionEditControllerTests
         public IReadOnlyList<IDecoration> Decorations => Array.Empty<IDecoration>();
         public RegionStyle Style { get; }
         public string? Label => null;
+        public int Revision { get; private set; }
+        public Guid? GroupId { get; set; }
+        public bool IsOpenPath => false;
+        public double Area => 0d;
         public NormalizedBounds Bounds { get; private set; }
 
         public IReadOnlyList<RegionHandle> GetHandles() =>

@@ -19,6 +19,7 @@ public sealed class RectangleRegion : IEditableRegion
     private const string CornerHandleKind    = "corner";
 
     private readonly IDecoration[] _decorations;
+    private Guid? _groupId;
 
     // We store the rectangle as two raw corners (firstCorner, secondCorner) so that
     // handle dragging can freely flip the rectangle by just updating one corner.
@@ -38,9 +39,11 @@ public sealed class RectangleRegion : IEditableRegion
         Guid? id = null,
         IEnumerable<IDecoration>? decorations = null,
         string? label = null,
-        bool lockAspectRatio = false)
+        bool lockAspectRatio = false,
+        Guid? groupId = null)
     {
         ArgumentNullException.ThrowIfNull(style);
+        _groupId = groupId;
 
         Id              = id ?? Guid.NewGuid();
         Style           = style;
@@ -75,6 +78,34 @@ public sealed class RectangleRegion : IEditableRegion
 
     /// <inheritdoc />
     public string? Label { get; }
+
+    /// <inheritdoc />
+    public int Revision { get; private set; }
+
+    /// <inheritdoc />
+    public Guid? GroupId
+    {
+        get => _groupId;
+        set
+        {
+            if (_groupId == value) return;
+            _groupId = value;
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool IsOpenPath => false;
+
+    /// <inheritdoc />
+    public double Area
+    {
+        get
+        {
+            var b = Bounds;
+            return b.Width * b.Height;
+        }
+    }
 
     /// <summary>Gets or sets whether corner drags preserve the current aspect ratio.</summary>
     public bool LockAspectRatio { get; set; }
@@ -139,6 +170,7 @@ public sealed class RectangleRegion : IEditableRegion
             MoveCornerFree(handleIndex, newPosition);
         }
         _cachedHandles = null;
+        Revision++;
     }
 
     /// <inheritdoc />
@@ -157,6 +189,7 @@ public sealed class RectangleRegion : IEditableRegion
         _corner0 = GeometryUtilities.Translate(_corner0, d);
         _corner1 = GeometryUtilities.Translate(_corner1, d);
         _cachedHandles = null;
+        Revision++;
     }
 
     // ── Private helpers ────────────────────────────────────────────────────────

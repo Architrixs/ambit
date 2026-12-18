@@ -6,6 +6,17 @@ namespace Ambit;
 public sealed class RegionStyle
 {
     /// <summary>
+    /// Gets the library default style (sky-blue stroke with translucent fill).
+    /// </summary>
+    public static RegionStyle Default { get; } = new()
+    {
+        StrokeColorHex = "#38BDF8",
+        StrokeThickness = 2.0d,
+        FillColorHex = "#0EA5E9",
+        FillOpacity = 0.25d,
+    };
+
+    /// <summary>
     /// Gets or initializes the stroke color in hex format.
     /// </summary>
     public required string StrokeColorHex { get; init; }

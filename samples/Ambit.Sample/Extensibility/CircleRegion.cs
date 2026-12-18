@@ -36,6 +36,10 @@ public sealed class CircleRegion : IEditableRegion
     public IReadOnlyList<IDecoration> Decorations => _decorations;
     public RegionStyle Style { get; }
     public string? Label { get; }
+    public int Revision { get; private set; }
+    public Guid? GroupId { get; set; }
+    public bool IsOpenPath => false;
+    public double Area => Math.PI * Radius * GetVerticalRadius();
 
     public NormalizedPoint Center { get; private set; }
     public double Radius { get; private set; }
@@ -66,6 +70,7 @@ public sealed class CircleRegion : IEditableRegion
 
     public void MoveHandle(int handleIndex, NormalizedPoint newPosition)
     {
+        Revision++;
         if (handleIndex == 0)
         {
             var verticalRadius = GetVerticalRadius();
@@ -82,6 +87,7 @@ public sealed class CircleRegion : IEditableRegion
 
     public void Translate(NormalizedVector delta)
     {
+        Revision++;
         var verticalRadius = GetVerticalRadius();
         var desired = new NormalizedPoint(Center.X + delta.Dx, Center.Y + delta.Dy);
         var clampedX = Math.Clamp(desired.X, Radius, 1 - Radius);
@@ -161,7 +167,8 @@ public sealed class CircleRegionFactory : IRegionFactory
         return new RegionDto
         {
             Id = circle.Id, TypeId = circle.TypeId, Vertices = new[] { circle.Center },
-            Decorations = decorations.ToArray(), Style = circle.Style, Label = circle.Label,
+            Decorations = decorations.ToArray(), Style = circle.Style, Label = circle.Label, GroupId = circle.GroupId,
+            SchemaVersion = RegionDto.CurrentSchemaVersion,
             Properties = new Dictionary<string, string?> { ["radius"] = circle.Radius.ToString() },
         };
     }

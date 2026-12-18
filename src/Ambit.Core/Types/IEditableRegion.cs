@@ -11,6 +11,11 @@ public interface IEditableRegion : IRegion, IHitTestable, IHandleProvider
     NormalizedBounds Bounds { get; }
 
     /// <summary>
+    /// Gets or sets the optional group identifier. Setting a different value increments <see cref="IRegion.Revision"/>.
+    /// </summary>
+    new Guid? GroupId { get; set; }
+
+    /// <summary>
     /// Translates the region by the specified normalized delta.
     /// </summary>
     /// <param name="delta">The translation delta.</param>

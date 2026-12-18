@@ -21,7 +21,8 @@ public sealed class RectangleRegionFactory : IRegionFactory
             dto.Id,
             decorations,
             dto.Label,
-            BuiltInFactoryHelpers.GetBooleanProperty(dto.Properties, LockAspectRatioProperty));
+            BuiltInFactoryHelpers.GetBooleanProperty(dto.Properties, LockAspectRatioProperty),
+            dto.GroupId);
     }
 
     /// <inheritdoc />
@@ -36,6 +37,8 @@ public sealed class RectangleRegionFactory : IRegionFactory
             Decorations = decorations.ToArray(),
             Style = rectangle.Style,
             Label = rectangle.Label,
+            GroupId = rectangle.GroupId,
+            SchemaVersion = RegionDto.CurrentSchemaVersion,
             Properties = new Dictionary<string, string?> { [LockAspectRatioProperty] = rectangle.LockAspectRatio.ToString() },
         };
     }
@@ -57,7 +60,8 @@ public sealed class PolygonRegionFactory : IRegionFactory
             throw new ArgumentException("Polygon DTOs require at least three vertices.", nameof(dto));
         }
 
-        return new PolygonRegion(dto.Vertices, dto.Style, dto.Id, decorations, dto.Label);
+        return new PolygonRegion(dto.Vertices, dto.Style, dto.Id, decorations, dto.Label,
+            groupId: dto.GroupId);
     }
 
     /// <inheritdoc />
@@ -84,7 +88,8 @@ public sealed class PolylineRegionFactory : IRegionFactory
             throw new ArgumentException("Polyline DTOs require at least two vertices.", nameof(dto));
         }
 
-        return new PolylineRegion(dto.Vertices, dto.Style, dto.Id, decorations, dto.Label);
+        return new PolylineRegion(dto.Vertices, dto.Style, dto.Id, decorations, dto.Label,
+            groupId: dto.GroupId);
     }
 
     /// <inheritdoc />
@@ -107,7 +112,8 @@ public sealed class LineRegionFactory : IRegionFactory
     public IEditableRegion Create(RegionDto dto, IReadOnlyList<IDecoration> decorations)
     {
         BuiltInFactoryHelpers.ValidateVertexCount(dto, expectedCount: 2);
-        return new LineRegion(dto.Vertices[0], dto.Vertices[1], dto.Style, dto.Id, decorations, dto.Label);
+        return new LineRegion(dto.Vertices[0], dto.Vertices[1], dto.Style, dto.Id, decorations, dto.Label,
+            groupId: dto.GroupId);
     }
 
     /// <inheritdoc />
@@ -139,7 +145,8 @@ public sealed class EllipseRegionFactory : IRegionFactory
             dto.Id,
             decorations,
             dto.Label,
-            BuiltInFactoryHelpers.GetBooleanProperty(dto.Properties, LockAspectRatioProperty));
+            BuiltInFactoryHelpers.GetBooleanProperty(dto.Properties, LockAspectRatioProperty),
+            dto.GroupId);
     }
 
     /// <inheritdoc />
@@ -154,6 +161,8 @@ public sealed class EllipseRegionFactory : IRegionFactory
             Decorations = decorations.ToArray(),
             Style = ellipse.Style,
             Label = ellipse.Label,
+            GroupId = ellipse.GroupId,
+            SchemaVersion = RegionDto.CurrentSchemaVersion,
             Properties = new Dictionary<string, string?> { [LockAspectRatioProperty] = ellipse.LockAspectRatio.ToString() },
         };
     }
@@ -207,6 +216,8 @@ internal static class BuiltInFactoryHelpers
             Decorations = decorations.ToArray(),
             Style = region.Style,
             Label = region.Label,
+            GroupId = region.GroupId,
+            SchemaVersion = RegionDto.CurrentSchemaVersion,
             Properties = new Dictionary<string, string?>(),
         };
     }

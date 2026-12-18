@@ -11,10 +11,9 @@
     <RepositoryUrl>https://github.com/Architrixs/ambit</RepositoryUrl>
     <PackageProjectUrl>https://architrixs.github.io/ambit/</PackageProjectUrl>
     <PackageTags>avalonia;skia;annotation;region;overlay</PackageTags>
-    <Version>1.0.5</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <WarningsNotAsErrors>1591;1573;CS1591;CS1573;CS0618;0618</WarningsNotAsErrors>
+    <WarningsNotAsErrors>1591;1573;CS1591;CS1573</WarningsNotAsErrors>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <RepositoryType>git</RepositoryType>

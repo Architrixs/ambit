@@ -5,11 +5,6 @@ namespace Ambit;
 /// </summary>
 public sealed class RegionTypeRegistry : IRegionTypeRegistry
 {
-    /// <summary>
-    /// Gets the default global instance of the region and decoration registry.
-    /// </summary>
-    public static RegionTypeRegistry Default { get; } = new();
-
     private readonly Dictionary<string, IRegionFactory> _regionFactories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IDecorationFactory> _decorationFactories = new(StringComparer.Ordinal);
 
@@ -29,10 +24,7 @@ public sealed class RegionTypeRegistry : IRegionTypeRegistry
         RegisterFactory(factory.TypeId, factory, _decorationFactories, "decoration");
     }
 
-    /// <summary>
-    /// Attempts to register a region factory; returns <c>false</c> if a factory with the same TypeId already exists.
-    /// Use this for idempotent startup / sample extensibility without risking <see cref="InvalidOperationException"/>.
-    /// </summary>
+    /// <inheritdoc />
     public bool TryRegister(IRegionFactory factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -40,9 +32,7 @@ public sealed class RegionTypeRegistry : IRegionTypeRegistry
         return _regionFactories.TryAdd(factory.TypeId, factory);
     }
 
-    /// <summary>
-    /// Attempts to register a decoration factory; returns <c>false</c> if already registered.
-    /// </summary>
+    /// <inheritdoc />
     public bool TryRegister(IDecorationFactory factory)
     {
         ArgumentNullException.ThrowIfNull(factory);

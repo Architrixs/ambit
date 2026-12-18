@@ -17,6 +17,7 @@ public sealed class EllipseRegion : IEditableRegion
     private const string CornerHandleKind = "corner";
 
     private readonly IDecoration[] _decorations;
+    private Guid? _groupId;
     private NormalizedPoint[] _vertices;
 
     /// <summary>
@@ -28,6 +29,7 @@ public sealed class EllipseRegion : IEditableRegion
     /// <param name="id">The optional region identifier.</param>
     /// <param name="decorations">The optional attached decorations.</param>
     /// <param name="label">The optional region label.</param>
+    /// <param name="groupId">The optional group identifier shared by regions that move together.</param>
     /// <param name="lockAspectRatio">A value indicating whether corner-handle drags preserve the current aspect ratio.</param>
     public EllipseRegion(
         NormalizedPoint firstCorner,
@@ -36,9 +38,11 @@ public sealed class EllipseRegion : IEditableRegion
         Guid? id = null,
         IEnumerable<IDecoration>? decorations = null,
         string? label = null,
-        bool lockAspectRatio = false)
+        bool lockAspectRatio = false,
+        Guid? groupId = null)
     {
         ArgumentNullException.ThrowIfNull(style);
+        _groupId = groupId;
 
         Id = id ?? Guid.NewGuid();
         Style = style;
@@ -65,6 +69,34 @@ public sealed class EllipseRegion : IEditableRegion
 
     /// <inheritdoc />
     public string? Label { get; }
+
+    /// <inheritdoc />
+    public int Revision { get; private set; }
+
+    /// <inheritdoc />
+    public Guid? GroupId
+    {
+        get => _groupId;
+        set
+        {
+            if (_groupId == value) return;
+            _groupId = value;
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool IsOpenPath => false;
+
+    /// <inheritdoc />
+    public double Area
+    {
+        get
+        {
+            var b = Bounds;
+            return b.Width * b.Height;
+        }
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether corner-handle drags preserve the current aspect ratio.
@@ -155,6 +187,7 @@ public sealed class EllipseRegion : IEditableRegion
             MoveCornerFree(handleIndex, newPosition);
         }
         _cachedHandles = null;
+        Revision++;
     }
 
     /// <inheritdoc />
@@ -162,6 +195,7 @@ public sealed class EllipseRegion : IEditableRegion
     {
         _vertices = GeometryUtilities.TranslateAll(_vertices, delta).ToArray();
         _cachedHandles = null;
+        Revision++;
     }
 
     private void MoveCornerFree(int handleIndex, NormalizedPoint newPosition)

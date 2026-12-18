@@ -81,7 +81,7 @@ public sealed class RegionEditController
     /// Gets or sets the default style used for newly drawn regions.
     /// Hosts can update this to make styling persistent across future drawings.
     /// </summary>
-    public RegionStyle DefaultDrawStyle { get; set; } = AmbitConfiguration.Default.DefaultRegionStyle;
+    public RegionStyle DefaultDrawStyle { get; set; } = RegionStyle.Default;
 
     /// <summary>
     /// Gets the identifier of the region currently under the pointer, if any.

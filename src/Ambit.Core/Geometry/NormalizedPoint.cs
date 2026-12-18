@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Ambit;
 
 /// <summary>
@@ -10,6 +12,7 @@ public readonly record struct NormalizedPoint
     /// </summary>
     /// <param name="x">The horizontal coordinate.</param>
     /// <param name="y">The vertical coordinate.</param>
+    [JsonConstructor]
     public NormalizedPoint(double x, double y)
     {
         X = Clamp(x);

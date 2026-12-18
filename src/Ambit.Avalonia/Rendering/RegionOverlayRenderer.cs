@@ -125,6 +125,10 @@ public sealed class RegionOverlayRenderer : IDisposable
         public IReadOnlyList<IDecoration> Decorations => _inner.Decorations;
         public RegionStyle Style { get; }
         public string? Label => _inner.Label;
+        public int Revision => _inner.Revision;
+        public Guid? GroupId => _inner.GroupId;
+        public bool IsOpenPath => _inner.IsOpenPath;
+        public double Area => _inner.Area;
     }
 
     /// <inheritdoc />

@@ -174,6 +174,11 @@ public sealed class RegionTypeRegistryTests
 
         public string? Label { get; } = label;
 
+        public int Revision { get; private set; }
+        public Guid? GroupId { get; set; }
+        public bool IsOpenPath => false;
+        public double Area => 0d;
+
         public IReadOnlyDictionary<string, string?> Properties { get; } = properties;
 
         public NormalizedBounds Bounds => vertices.Count > 0 ? GeometryUtilities.GetBounds(vertices) : new NormalizedBounds(0, 0, 0, 0);

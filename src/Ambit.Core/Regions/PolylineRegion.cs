@@ -12,6 +12,7 @@ public sealed class PolylineRegion : IEditableRegion
 
     private const string VertexHandleKind = "vertex";
     private readonly IDecoration[] _decorations;
+    private Guid? _groupId;
     private NormalizedPoint[] _vertices;
 
     /// <summary>
@@ -22,15 +23,18 @@ public sealed class PolylineRegion : IEditableRegion
     /// <param name="id">The optional region identifier.</param>
     /// <param name="decorations">The optional attached decorations.</param>
     /// <param name="label">The optional region label.</param>
+    /// <param name="groupId">The optional group identifier shared by regions that move together.</param>
     public PolylineRegion(
         IEnumerable<NormalizedPoint> vertices,
         RegionStyle style,
         Guid? id = null,
         IEnumerable<IDecoration>? decorations = null,
-        string? label = null)
+        string? label = null,
+        Guid? groupId = null)
     {
         ArgumentNullException.ThrowIfNull(vertices);
         ArgumentNullException.ThrowIfNull(style);
+        _groupId = groupId;
 
         _vertices = vertices.ToArray();
         if (_vertices.Length < 2)
@@ -63,6 +67,27 @@ public sealed class PolylineRegion : IEditableRegion
     public string? Label { get; }
 
     /// <inheritdoc />
+    public int Revision { get; private set; }
+
+    /// <inheritdoc />
+    public Guid? GroupId
+    {
+        get => _groupId;
+        set
+        {
+            if (_groupId == value) return;
+            _groupId = value;
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool IsOpenPath => true;
+
+    /// <inheritdoc />
+    public double Area => 0d;
+
+    /// <inheritdoc />
     public NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
 
     private RegionHandle[]? _cachedHandles;
@@ -85,6 +110,7 @@ public sealed class PolylineRegion : IEditableRegion
         Array.Copy(_vertices, afterIndex + 1, updated, afterIndex + 2, _vertices.Length - afterIndex - 1);
         _vertices = updated;
         _cachedHandles = null;
+        Revision++;
     }
 
     /// <inheritdoc />
@@ -120,6 +146,7 @@ public sealed class PolylineRegion : IEditableRegion
         }
 
         _vertices[handleIndex] = newPosition;
+        Revision++;
         if (_cachedHandles is not null && handleIndex < _cachedHandles.Length)
         {
             _cachedHandles[handleIndex] = new RegionHandle(handleIndex, newPosition, VertexHandleKind);
@@ -135,5 +162,6 @@ public sealed class PolylineRegion : IEditableRegion
     {
         _vertices = GeometryUtilities.TranslateAll(_vertices, delta).ToArray();
         _cachedHandles = null;
+        Revision++;
     }
 }

@@ -6,13 +6,6 @@ namespace Ambit;
 public interface IRegionTypeRegistry
 {
     /// <summary>
-    /// Gets the shared default global region and decoration type registry.
-    /// Prefer <see cref="AmbitConfiguration.CreateRegistry"/> for isolation.
-    /// </summary>
-    [Obsolete("Prefer AmbitConfiguration.CreateRegistry() for isolation. Global Default may be removed in 1.0.")]
-    public static IRegionTypeRegistry Default => RegionTypeRegistry.Default;
-
-    /// <summary>
     /// Registers a region factory.
     /// </summary>
     /// <param name="factory">The region factory to register.</param>
@@ -23,6 +16,20 @@ public interface IRegionTypeRegistry
     /// </summary>
     /// <param name="factory">The decoration factory to register.</param>
     void Register(IDecorationFactory factory);
+
+    /// <summary>
+    /// Attempts to register a region factory.
+    /// </summary>
+    /// <param name="factory">The region factory to register.</param>
+    /// <returns><c>false</c> if a factory with the same type identifier already exists.</returns>
+    bool TryRegister(IRegionFactory factory);
+
+    /// <summary>
+    /// Attempts to register a decoration factory.
+    /// </summary>
+    /// <param name="factory">The decoration factory to register.</param>
+    /// <returns><c>false</c> if a factory with the same type identifier already exists.</returns>
+    bool TryRegister(IDecorationFactory factory);
 
     /// <summary>
     /// Resolves a region factory by type identifier.

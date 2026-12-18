@@ -24,7 +24,7 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
     private RegionRenderState _renderState = new();
     private HeatmapLayer? _heatmap;
     private int _contentVersion;
-    private ulong _regionFingerprint;
+    private RegionSnapshot _regionSnapshot = RegionSnapshot.Empty;
     private ulong _stateFingerprint;
     private ulong _heatmapFingerprint;
 
@@ -52,13 +52,12 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
     {
         ArgumentNullException.ThrowIfNull(regions);
 
-        var fingerprint = ComputeRegionFingerprint(regions);
-        if (fingerprint == _regionFingerprint)
+        if (_regionSnapshot.Matches(regions))
         {
             return false;
         }
 
-        _regionFingerprint = fingerprint;
+        _regionSnapshot = RegionSnapshot.Capture(regions);
         _regions = regions.ToArray();
         _contentVersion++;
         _overlayLayer.InvalidateVisual();
@@ -113,76 +112,6 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
         _renderer.Dispose();
     }
 
-    private static ulong ComputeRegionFingerprint(IReadOnlyList<IRegion> regions)
-    {
-        var hashCode = new HashCode();
-        hashCode.Add(regions.Count);
-        for (var index = 0; index < regions.Count; index++)
-        {
-            var region = regions[index];
-            hashCode.Add(region.Id);
-            hashCode.Add(region.TypeId, StringComparer.Ordinal);
-            hashCode.Add(region.Label, StringComparer.Ordinal);
-            for (var vertexIndex = 0; vertexIndex < region.Vertices.Count; vertexIndex++)
-            {
-                hashCode.Add(region.Vertices[vertexIndex].X);
-                hashCode.Add(region.Vertices[vertexIndex].Y);
-            }
-
-            var style = region.Style;
-            hashCode.Add(style.StrokeColorHex, StringComparer.Ordinal);
-            hashCode.Add(style.StrokeThickness);
-            hashCode.Add(style.FillColorHex, StringComparer.Ordinal);
-            hashCode.Add(style.FillOpacity);
-            if (style.StrokeDashPattern is not null)
-            {
-                for (var dashIndex = 0; dashIndex < style.StrokeDashPattern.Length; dashIndex++)
-                {
-                    hashCode.Add(style.StrokeDashPattern[dashIndex]);
-                }
-            }
-
-            if (style.LabelStyle is not null)
-            {
-                hashCode.Add(style.LabelStyle.TextColorHex, StringComparer.Ordinal);
-                hashCode.Add(style.LabelStyle.BackgroundColorHex, StringComparer.Ordinal);
-                hashCode.Add(style.LabelStyle.FontSize);
-                if (style.LabelStyle.AnchorOverride is { } anchor)
-                {
-                    hashCode.Add(anchor.X);
-                    hashCode.Add(anchor.Y);
-                }
-            }
-
-            hashCode.Add(style.DefaultHandleStyle.FillColorHex, StringComparer.Ordinal);
-            hashCode.Add(style.DefaultHandleStyle.StrokeColorHex, StringComparer.Ordinal);
-            hashCode.Add(style.DefaultHandleStyle.RadiusPixels);
-
-            for (var decorationIndex = 0; decorationIndex < region.Decorations.Count; decorationIndex++)
-            {
-                var decoration = region.Decorations[decorationIndex];
-                hashCode.Add(decoration.TypeId, StringComparer.Ordinal);
-                hashCode.Add(decoration.Anchor.X);
-                hashCode.Add(decoration.Anchor.Y);
-                hashCode.Add(decoration.IsInteractive);
-                // Include decoration-specific state (e.g. DirectionArrow sign) via its DTO round-trip if available
-            }
-
-            // Include serialized properties so changes to flags like LockAspectRatio invalidate.
-            var dtoProps = TryGetRegionProperties(region);
-            if (dtoProps is not null)
-            {
-                foreach (var kv in dtoProps.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-                {
-                    hashCode.Add(kv.Key, StringComparer.Ordinal);
-                    hashCode.Add(kv.Value, StringComparer.Ordinal);
-                }
-            }
-        }
-
-        return (ulong)hashCode.ToHashCode();
-    }
-
     private static ulong ComputeRenderStateFingerprint(RegionRenderState state)
     {
         var hashCode = new HashCode();
@@ -199,18 +128,6 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
         }
 
         return (ulong)hashCode.ToHashCode();
-    }
-
-    private static IReadOnlyDictionary<string, string?>? TryGetRegionProperties(IRegion region)
-    {
-        try
-        {
-#pragma warning disable CS0618 // Global registry is obsolete-preferred isolated, but fingerprint fallback must still work for passive overlay
-            var dto = IRegionTypeRegistry.Default.ToDto(region);
-#pragma warning restore CS0618
-            return dto.Properties;
-        }
-        catch { return null; }
     }
 
     private static ulong ComputeHeatmapFingerprint(HeatmapLayer? heatmap)

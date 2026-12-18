@@ -12,6 +12,7 @@ public sealed class LineRegion : IEditableRegion
 
     private const string VertexHandleKind = "vertex";
     private readonly IDecoration[] _decorations;
+    private Guid? _groupId;
     private NormalizedPoint[] _vertices;
 
     /// <summary>
@@ -23,15 +24,18 @@ public sealed class LineRegion : IEditableRegion
     /// <param name="id">The optional region identifier.</param>
     /// <param name="decorations">The optional attached decorations.</param>
     /// <param name="label">The optional region label.</param>
+    /// <param name="groupId">The optional group identifier shared by regions that move together.</param>
     public LineRegion(
         NormalizedPoint start,
         NormalizedPoint end,
         RegionStyle style,
         Guid? id = null,
         IEnumerable<IDecoration>? decorations = null,
-        string? label = null)
+        string? label = null,
+        Guid? groupId = null)
     {
         ArgumentNullException.ThrowIfNull(style);
+        _groupId = groupId;
 
         Id = id ?? Guid.NewGuid();
         Style = style;
@@ -57,6 +61,27 @@ public sealed class LineRegion : IEditableRegion
 
     /// <inheritdoc />
     public string? Label { get; }
+
+    /// <inheritdoc />
+    public int Revision { get; private set; }
+
+    /// <inheritdoc />
+    public Guid? GroupId
+    {
+        get => _groupId;
+        set
+        {
+            if (_groupId == value) return;
+            _groupId = value;
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool IsOpenPath => true;
+
+    /// <inheritdoc />
+    public double Area => 0d;
 
     /// <inheritdoc />
     public NormalizedBounds Bounds => GeometryUtilities.GetBounds(_vertices);
@@ -97,6 +122,7 @@ public sealed class LineRegion : IEditableRegion
         _vertices[handleIndex] = newPosition;
         UpdateDecorationAnchorsForHandleMove(oldVertices, _vertices);
         _cachedHandles = null;
+        Revision++;
     }
 
     /// <inheritdoc />
@@ -113,6 +139,7 @@ public sealed class LineRegion : IEditableRegion
             }
         }
         _cachedHandles = null;
+        Revision++;
     }
 
     private void UpdateDecorationAnchorsForHandleMove(NormalizedPoint[] oldVertices, NormalizedPoint[] newVertices)
