@@ -1,5 +1,3 @@
-using SkiaSharp;
-
 namespace Ambit.Avalonia.Rendering;
 
 /// <summary>
@@ -15,11 +13,8 @@ public interface IDecorationRenderer
     /// <summary>
     /// Renders the decoration.
     /// </summary>
-    /// <param name="canvas">The destination canvas.</param>
     /// <param name="decoration">The decoration to render.</param>
-    /// <param name="owner">The owning region.</param>
-    /// <param name="state">The transient render state.</param>
-    /// <param name="transform">The coordinate transform.</param>
-    /// <param name="resources">The shared Skia resource cache.</param>
-    void Render(SKCanvas canvas, IDecoration decoration, IRegion owner, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources);
+    /// <param name="owner">The owning region, always the original instance.</param>
+    /// <param name="context">The canvas and render state; <see cref="RegionRenderContext.Style"/> is the owner's resolved style.</param>
+    void Render(IDecoration decoration, IRegion owner, in RegionRenderContext context);
 }

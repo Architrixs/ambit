@@ -11,9 +11,9 @@ public sealed class PointRegionRenderer : IRegionRenderer
     public string TypeId => PointRegion.PointTypeId;
 
     /// <inheritdoc />
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    public void Render(IRegion region, in RegionRenderContext context)
     {
-        var style = region.Style;
+        var (canvas, style, state, transform, resources) = context;
         var center = RenderingUtilities.ToSkPoint(transform, region.Vertices[0]);
         var radius = (float)Math.Max(1d, style.PointRadiusPixels);
         var thickness = (float)Math.Max(1d, style.StrokeThickness);

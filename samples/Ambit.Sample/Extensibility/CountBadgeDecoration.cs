@@ -17,8 +17,9 @@ public sealed class CountBadgeDecoration : IDecoration
 public sealed class CountBadgeDecorationRenderer : IDecorationRenderer
 {
     public string TypeId => CountBadgeDecoration.CountBadgeTypeId;
-    public void Render(SKCanvas canvas, IDecoration decoration, IRegion owner, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    public void Render(IDecoration decoration, IRegion owner, in RegionRenderContext context)
     {
+        var (canvas, _, _, transform, resources) = context;
         var badge=(CountBadgeDecoration)decoration; var cp=transform.ToControlSpace(badge.Anchor); var pt=new SKPoint((float)cp.X,(float)cp.Y);
         var fill=resources.FillPaint; fill.Color=new SKColor(239,68,68);
         var stroke=resources.StrokePaint; stroke.Color=SKColors.White; stroke.StrokeWidth=1.5f; stroke.PathEffect=null;

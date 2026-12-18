@@ -36,8 +36,9 @@ public sealed class DirectionIndicatorDecorationRenderer : IDecorationRenderer
         for(var i=0;i<segs;i++){var s=region.Vertices[i]; var e=region.Vertices[(i+1)%region.Vertices.Count]; var d=GeometryUtilities.DistanceToSegment(anchor,s,e); if(d<best){best=d; nearestStart=s; nearestEnd=e;}}
         var dx=(float)(nearestEnd.X-nearestStart.X); var dy=(float)(nearestEnd.Y-nearestStart.Y); var len=MathF.Sqrt(dx*dx+dy*dy); return len<=float.Epsilon?new SKPoint(1,0):new SKPoint(dx/len,dy/len);
     }
-    public void Render(SKCanvas canvas, IDecoration decoration, IRegion owner, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    public void Render(IDecoration decoration, IRegion owner, in RegionRenderContext context)
     {
+        var (canvas, _, _, transform, resources) = context;
         var d=(DirectionIndicatorDecoration)decoration; var anchor=ToSk(transform,d.Anchor); var dir=GetDir(owner,d.Anchor);
         var scale=d.ArrowSize??1f; var sign=d.DirectionSign; var perpA=new SKPoint(-dir.Y,dir.X); var perpB=new SKPoint(dir.Y,-dir.X);
         if(sign==1) DrawArrow(canvas,anchor,perpA,dir,scale,resources,d);

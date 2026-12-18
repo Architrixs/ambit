@@ -38,6 +38,7 @@ public sealed class RegionOverlayRenderer : IDisposable
     /// <summary>
     /// Gets or sets an optional formatter that can override the style used to render a region.
     /// Return <c>null</c> to use the region's own <see cref="IRegion.Style"/>. The second argument is the current zoom factor.
+    /// Renderers receive the result as <see cref="RegionRenderContext.Style"/>; the region itself is passed untouched.
     /// </summary>
     public Func<IRegion, double, RegionStyle?>? StyleFormatter { get; set; }
 
@@ -102,31 +103,27 @@ public sealed class RegionOverlayRenderer : IDisposable
         {
             var region = regions[index];
             if (IsVisible is { } isVisible && !isVisible(region)) continue;
-            var effectiveRegion = region;
             if (region is ITextLayoutAware textAware) textAware.SetLayoutContext(TextMeasurer, contentAspect);
-            // Text notes read their own text and layout, so they skip the style-override wrapper.
-            if (region is not TextRegion && StyleFormatter?.Invoke(region, zoom) is { } overrideStyle)
-            {
-                effectiveRegion = new StyledRegionWrapper(region, overrideStyle);
-            }
-            _registry.GetRegionRenderer(effectiveRegion.TypeId).Render(canvas, effectiveRegion, state, transform, _resources);
+            var style = StyleFormatter?.Invoke(region, zoom) ?? region.Style;
+            var context = new RegionRenderContext(canvas, style, state, transform, _resources);
+            _registry.GetRegionRenderer(region.TypeId).Render(region, in context);
 
-            for (var decorationIndex = 0; decorationIndex < effectiveRegion.Decorations.Count; decorationIndex++)
+            for (var decorationIndex = 0; decorationIndex < region.Decorations.Count; decorationIndex++)
             {
-                var decoration = effectiveRegion.Decorations[decorationIndex];
-                _registry.GetDecorationRenderer(decoration.TypeId).Render(canvas, decoration, effectiveRegion, state, transform, _resources);
+                var decoration = region.Decorations[decorationIndex];
+                _registry.GetDecorationRenderer(decoration.TypeId).Render(decoration, region, in context);
             }
 
-            if (!string.IsNullOrWhiteSpace(effectiveRegion.Label))
+            if (!string.IsNullOrWhiteSpace(region.Label))
             {
-                var labelStyle = effectiveRegion.Style.LabelStyle ?? DefaultLabelStyle;
-                var labelAnchor = labelStyle.AnchorOverride ?? RenderingUtilities.GetLabelAnchor(effectiveRegion, labelStyle.Placement);
-                LabelDecorationRenderer.DrawLabel(canvas, labelAnchor, effectiveRegion.Label, labelStyle, transform, _resources);
+                var labelStyle = style.LabelStyle ?? DefaultLabelStyle;
+                var labelAnchor = labelStyle.AnchorOverride ?? RenderingUtilities.GetLabelAnchor(region, labelStyle.Placement);
+                LabelDecorationRenderer.DrawLabel(canvas, labelAnchor, region.Label, labelStyle, transform, _resources);
             }
 
-            if (effectiveRegion is IHandleProvider handleProvider && (state.ShowsSelectionHandles(effectiveRegion.Id) || effectiveRegion.Id == state.HoveredRegionId))
+            if (region is IHandleProvider handleProvider && (state.ShowsSelectionHandles(region.Id) || region.Id == state.HoveredRegionId))
             {
-                RenderHandles(canvas, handleProvider.GetHandles(), effectiveRegion.Style.DefaultHandleStyle, state, transform);
+                RenderHandles(canvas, handleProvider.GetHandles(), style.DefaultHandleStyle, state, transform);
             }
         }
 
@@ -137,22 +134,6 @@ public sealed class RegionOverlayRenderer : IDisposable
 
         canvas.Restore();
         LastRenderTimeMs = sw.Elapsed.TotalMilliseconds;
-    }
-
-    private sealed class StyledRegionWrapper : IRegion
-    {
-        private readonly IRegion _inner;
-        public StyledRegionWrapper(IRegion inner, RegionStyle style) { _inner = inner; Style = style; }
-        public Guid Id => _inner.Id;
-        public string TypeId => _inner.TypeId;
-        public IReadOnlyList<NormalizedPoint> Vertices => _inner.Vertices;
-        public IReadOnlyList<IDecoration> Decorations => _inner.Decorations;
-        public RegionStyle Style { get; }
-        public string? Label => _inner.Label;
-        public int Revision => _inner.Revision;
-        public Guid? GroupId => _inner.GroupId;
-        public bool IsOpenPath => _inner.IsOpenPath;
-        public double Area => _inner.Area;
     }
 
     /// <inheritdoc />

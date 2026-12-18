@@ -29,131 +29,153 @@ public static class BuiltInRenderers
     }
 }
 
+/// <summary>Renders <see cref="RectangleRegion"/>.</summary>
 public sealed class RectangleRegionRenderer : IRegionRenderer
 {
+    /// <inheritdoc />
     public string TypeId => RectangleRegion.RectangleTypeId;
 
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    /// <inheritdoc />
+    public void Render(IRegion region, in RegionRenderContext context)
     {
+        var (canvas, style, state, transform, resources) = context;
         var rectangle = (RectangleRegion)region;
         var bounds = rectangle.Bounds;
         var topLeft = RenderingUtilities.ToSkPoint(transform, new NormalizedPoint(bounds.Left, bounds.Top));
         var bottomRight = RenderingUtilities.ToSkPoint(transform, new NormalizedPoint(bounds.Right, bounds.Bottom));
         var rect = new SKRect(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y);
 
-        var fillPaint = resources.ConfigureFillPaint(region.Style);
+        var fillPaint = resources.ConfigureFillPaint(style);
         if (fillPaint is not null)
         {
             canvas.DrawRect(rect, fillPaint);
         }
 
-        canvas.DrawRect(rect, resources.ConfigureStrokePaint(region.Style));
+        canvas.DrawRect(rect, resources.ConfigureStrokePaint(style));
 
         var overlayColor = RenderingUtilities.GetOverlayColor(region, state);
         if (overlayColor != SKColors.Transparent)
         {
-            canvas.DrawRect(rect, resources.ConfigureOverlayPaint(overlayColor, (float)region.Style.StrokeThickness + 1.5f));
+            canvas.DrawRect(rect, resources.ConfigureOverlayPaint(overlayColor, (float)style.StrokeThickness + 1.5f));
         }
     }
 }
 
+/// <summary>Renders <see cref="PolygonRegion"/>.</summary>
 public sealed class PolygonRegionRenderer : IRegionRenderer
 {
+    /// <inheritdoc />
     public string TypeId => PolygonRegion.PolygonTypeId;
 
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    /// <inheritdoc />
+    public void Render(IRegion region, in RegionRenderContext context)
     {
+        var (canvas, style, state, transform, resources) = context;
         var path = resources.SharedPath;
         RenderingUtilities.BuildPath(path, region.Vertices, transform, closed: true);
 
-        var fillPaint = resources.ConfigureFillPaint(region.Style);
+        var fillPaint = resources.ConfigureFillPaint(style);
         if (fillPaint is not null)
         {
             canvas.DrawPath(path, fillPaint);
         }
 
-        canvas.DrawPath(path, resources.ConfigureStrokePaint(region.Style));
+        canvas.DrawPath(path, resources.ConfigureStrokePaint(style));
         var overlayColor = RenderingUtilities.GetOverlayColor(region, state);
         if (overlayColor != SKColors.Transparent)
         {
-            canvas.DrawPath(path, resources.ConfigureOverlayPaint(overlayColor, (float)region.Style.StrokeThickness + 1.5f));
+            canvas.DrawPath(path, resources.ConfigureOverlayPaint(overlayColor, (float)style.StrokeThickness + 1.5f));
         }
     }
 }
 
+/// <summary>Renders <see cref="PolylineRegion"/>.</summary>
 public sealed class PolylineRegionRenderer : IRegionRenderer
 {
+    /// <inheritdoc />
     public string TypeId => PolylineRegion.PolylineTypeId;
 
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    /// <inheritdoc />
+    public void Render(IRegion region, in RegionRenderContext context)
     {
+        var (canvas, style, state, transform, resources) = context;
         var path = resources.SharedPath;
         RenderingUtilities.BuildPath(path, region.Vertices, transform, closed: false);
-        canvas.DrawPath(path, resources.ConfigureStrokePaint(region.Style));
+        canvas.DrawPath(path, resources.ConfigureStrokePaint(style));
 
         var overlayColor = RenderingUtilities.GetOverlayColor(region, state);
         if (overlayColor != SKColors.Transparent)
         {
-            canvas.DrawPath(path, resources.ConfigureOverlayPaint(overlayColor, (float)region.Style.StrokeThickness + 1.5f));
+            canvas.DrawPath(path, resources.ConfigureOverlayPaint(overlayColor, (float)style.StrokeThickness + 1.5f));
         }
     }
 }
 
+/// <summary>Renders <see cref="LineRegion"/>.</summary>
 public sealed class LineRegionRenderer : IRegionRenderer
 {
+    /// <inheritdoc />
     public string TypeId => LineRegion.LineTypeId;
 
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    /// <inheritdoc />
+    public void Render(IRegion region, in RegionRenderContext context)
     {
+        var (canvas, style, state, transform, resources) = context;
         var start = RenderingUtilities.ToSkPoint(transform, region.Vertices[0]);
         var end = RenderingUtilities.ToSkPoint(transform, region.Vertices[1]);
 
-        canvas.DrawLine(start, end, resources.ConfigureStrokePaint(region.Style));
+        canvas.DrawLine(start, end, resources.ConfigureStrokePaint(style));
 
         var overlayColor = RenderingUtilities.GetOverlayColor(region, state);
         if (overlayColor != SKColors.Transparent)
         {
-            canvas.DrawLine(start, end, resources.ConfigureOverlayPaint(overlayColor, (float)region.Style.StrokeThickness + 1.5f));
+            canvas.DrawLine(start, end, resources.ConfigureOverlayPaint(overlayColor, (float)style.StrokeThickness + 1.5f));
         }
     }
 }
 
+/// <summary>Renders <see cref="EllipseRegion"/>.</summary>
 public sealed class EllipseRegionRenderer : IRegionRenderer
 {
+    /// <inheritdoc />
     public string TypeId => EllipseRegion.EllipseTypeId;
 
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    /// <inheritdoc />
+    public void Render(IRegion region, in RegionRenderContext context)
     {
+        var (canvas, style, state, transform, resources) = context;
         var ellipse = (EllipseRegion)region;
         var bounds = ellipse.Bounds;
         var topLeft = RenderingUtilities.ToSkPoint(transform, new NormalizedPoint(bounds.Left, bounds.Top));
         var bottomRight = RenderingUtilities.ToSkPoint(transform, new NormalizedPoint(bounds.Right, bounds.Bottom));
         var rect = new SKRect(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y);
 
-        var fillPaint = resources.ConfigureFillPaint(region.Style);
+        var fillPaint = resources.ConfigureFillPaint(style);
         if (fillPaint is not null)
         {
             canvas.DrawOval(rect, fillPaint);
         }
 
-        canvas.DrawOval(rect, resources.ConfigureStrokePaint(region.Style));
+        canvas.DrawOval(rect, resources.ConfigureStrokePaint(style));
         var overlayColor = RenderingUtilities.GetOverlayColor(region, state);
         if (overlayColor != SKColors.Transparent)
         {
-            canvas.DrawOval(rect, resources.ConfigureOverlayPaint(overlayColor, (float)region.Style.StrokeThickness + 1.5f));
+            canvas.DrawOval(rect, resources.ConfigureOverlayPaint(overlayColor, (float)style.StrokeThickness + 1.5f));
         }
     }
 }
 
-
+/// <summary>Renders <see cref="LabelDecoration"/> text chips.</summary>
 public sealed class LabelDecorationRenderer : IDecorationRenderer
 {
+    /// <inheritdoc />
     public string TypeId => LabelDecoration.LabelDecorationTypeId;
 
-    public void Render(SKCanvas canvas, IDecoration decoration, IRegion owner, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    /// <inheritdoc />
+    public void Render(IDecoration decoration, IRegion owner, in RegionRenderContext context)
     {
         var labelDecoration = (LabelDecoration)decoration;
-        DrawLabel(canvas, labelDecoration.Anchor, labelDecoration.Text, owner.Style.LabelStyle, transform, resources);
+        DrawLabel(context.Canvas, labelDecoration.Anchor, labelDecoration.Text, context.Style.LabelStyle, context.Transform, context.Resources);
     }
 
     internal static void DrawLabel(

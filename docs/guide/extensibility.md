@@ -64,12 +64,15 @@ You'll also need a small factory to save/load it (`IRegionFactory`).
 public class TriangleRenderer : IRegionRenderer
 {
     public string TypeId => TriangleRegion.TriangleTypeId;
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform t, SkiaRenderResources r)
+    public void Render(IRegion region, in RegionRenderContext context)
     {
-        // draw with canvas.DrawPath(...)
+        var triangle = (TriangleRegion)region;
+        // draw with context.Canvas.DrawPath(...), colours from context.Style
     }
 }
 ```
+
+Read colours from `context.Style`, not `region.Style`, so a `StyleFormatter` can restyle your shape too. You always get your own region instance, so the cast is safe.
 
 **3. Plug it in**
 

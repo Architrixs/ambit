@@ -28,6 +28,14 @@ public interface ICoordinateTransform
 
 `AmbitViewer` implements this and handles pan, zoom, and letterboxing for you.
 
+## Restyling at draw time
+
+`RegionOverlayRenderer.StyleFormatter` can return a different style for a region, say by zoom or state. Renderers get it as `context.Style` and the original region untouched, so it works for every shape, notes and arrows included.
+
+```csharp
+renderer.StyleFormatter = (region, zoom) => hot.Contains(region.Id) ? hotStyle : null;
+```
+
 ## Hiding regions
 
 Set a filter on the controller and hidden shapes vanish: not drawn, not hoverable, not selectable. They stay in `Regions` and in your saved data.

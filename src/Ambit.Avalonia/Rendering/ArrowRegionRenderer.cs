@@ -12,9 +12,9 @@ public sealed class ArrowRegionRenderer : IRegionRenderer
     public string TypeId => ArrowRegion.ArrowTypeId;
 
     /// <inheritdoc />
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    public void Render(IRegion region, in RegionRenderContext context)
     {
-        var style = region.Style;
+        var (canvas, style, state, transform, resources) = context;
         var start = RenderingUtilities.ToSkPoint(transform, region.Vertices[0]);
         var control = RenderingUtilities.ToSkPoint(transform, region.Vertices[1]);
         var end = RenderingUtilities.ToSkPoint(transform, region.Vertices[2]);

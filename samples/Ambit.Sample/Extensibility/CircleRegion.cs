@@ -103,20 +103,21 @@ public sealed class CircleRegion : RegionBase
 public sealed class CircleRegionRenderer : IRegionRenderer
 {
     public string TypeId => CircleRegion.CircleTypeId;
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    public void Render(IRegion region, in RegionRenderContext context)
     {
+        var (canvas, style, state, transform, resources) = context;
         var circle = (CircleRegion)region;
         var centerPt = transform.ToControlSpace(circle.Center);
         var centerSk = new SKPoint((float)centerPt.X, (float)centerPt.Y);
         var edgePt = transform.ToControlSpace(new NormalizedPoint(circle.Center.X + circle.Radius, circle.Center.Y));
         var radiusPx = Math.Abs(new SKPoint((float)edgePt.X, (float)edgePt.Y).X - centerSk.X);
-        var fillPaint = resources.ConfigureFillPaint(region.Style);
+        var fillPaint = resources.ConfigureFillPaint(style);
         if (fillPaint is not null) canvas.DrawCircle(centerSk, (float)radiusPx, fillPaint);
-        canvas.DrawCircle(centerSk, (float)radiusPx, resources.ConfigureStrokePaint(region.Style));
+        canvas.DrawCircle(centerSk, (float)radiusPx, resources.ConfigureStrokePaint(style));
         var overlayColor = region.Id == state.SelectedRegionId ? new SKColor(0x26, 0x80, 0xEB)
             : region.Id == state.HoveredRegionId ? new SKColor(0xFF, 0xC8, 0x3D) : SKColors.Transparent;
         if (overlayColor != SKColors.Transparent)
-            canvas.DrawCircle(centerSk, (float)radiusPx, resources.ConfigureOverlayPaint(overlayColor, (float)region.Style.StrokeThickness + 1.5f));
+            canvas.DrawCircle(centerSk, (float)radiusPx, resources.ConfigureOverlayPaint(overlayColor, (float)style.StrokeThickness + 1.5f));
     }
 }
 

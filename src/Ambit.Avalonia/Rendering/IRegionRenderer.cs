@@ -1,5 +1,3 @@
-using SkiaSharp;
-
 namespace Ambit.Avalonia.Rendering;
 
 /// <summary>
@@ -15,10 +13,7 @@ public interface IRegionRenderer
     /// <summary>
     /// Renders the region.
     /// </summary>
-    /// <param name="canvas">The destination canvas.</param>
-    /// <param name="region">The region to render.</param>
-    /// <param name="state">The transient render state.</param>
-    /// <param name="transform">The coordinate transform.</param>
-    /// <param name="resources">The shared Skia resource cache.</param>
-    void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources);
+    /// <param name="region">The region to render, always the original instance so it can be cast to its concrete type.</param>
+    /// <param name="context">The canvas, resolved style, render state, transform and resources.</param>
+    void Render(IRegion region, in RegionRenderContext context);
 }

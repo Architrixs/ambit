@@ -220,7 +220,7 @@ public sealed class RegionOverlayRendererTests
     private sealed class TestDecorationRenderer : IDecorationRenderer
     {
         public string TypeId => "test-decoration";
-        public void Render(SKCanvas canvas, IDecoration decoration, IRegion owner, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+        public void Render(IDecoration decoration, IRegion owner, in RegionRenderContext context)
         {
         }
     }
@@ -384,5 +384,99 @@ public sealed class ArrowRegionRendererTests
             for (var x = 0; x < b.Width; x++)
                 if (b.GetPixel(x, y).Alpha > 0) n++;
         return n;
+    }
+}
+
+public sealed class StyleFormatterTests
+{
+    private sealed class Transform(double w, double h) : ICoordinateTransform
+    {
+        public ControlPoint ToControlSpace(NormalizedPoint p) => new(p.X * w, p.Y * h);
+        public NormalizedPoint ToNormalizedSpace(ControlPoint p) => new(p.X / w, p.Y / h);
+    }
+
+    private static readonly RegionStyle Red = new() { StrokeColorHex = "#FF0000", StrokeThickness = 4, PointRadiusPixels = 10 };
+    private static readonly RegionStyle Blue = new() { StrokeColorHex = "#0000FF", StrokeThickness = 4, PointRadiusPixels = 10 };
+
+    private static (int Red, int Blue) Count(IRegion region, Func<IRegion, double, RegionStyle?>? formatter)
+    {
+        using var renderer = new RegionOverlayRenderer { StyleFormatter = formatter };
+        using var surface = SKSurface.Create(new SKImageInfo(200, 200));
+        surface.Canvas.Clear(SKColors.Transparent);
+        renderer.Render(surface.Canvas, [region], new RegionRenderState(), new Transform(200, 200));
+        using var bmp = SKBitmap.FromImage(surface.Snapshot());
+        int red = 0, blue = 0;
+        for (var y = 0; y < bmp.Height; y++)
+            for (var x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Alpha < 128) continue;
+                if (c.Red > c.Blue) red++; else if (c.Blue > c.Red) blue++;
+            }
+        return (red, blue);
+    }
+
+    public static TheoryData<IRegion> Regions() => new()
+    {
+        new PointRegion(new NormalizedPoint(0.5, 0.5), Red),
+        new ArrowRegion(new NormalizedPoint(0.1, 0.5), new NormalizedPoint(0.4, 0.3), new NormalizedPoint(0.9, 0.5), Red),
+        new TextRegion(new NormalizedPoint(0.1, 0.3), "MMMM", Red, fontSize: 0.2),
+        new RectangleRegion(new NormalizedPoint(0.2, 0.2), new NormalizedPoint(0.8, 0.8), Red),
+    };
+
+    [Theory]
+    [MemberData(nameof(Regions))]
+    public void StyleFormatter_RestylesEveryBuiltInRegion(IRegion region)
+    {
+        var plain = Count(region, null);
+        plain.Red.Should().BeGreaterThan(0);
+        plain.Blue.Should().Be(0);
+
+        var styled = Count(region, (_, _) => Blue);
+        styled.Blue.Should().BeGreaterThan(0);
+        styled.Red.Should().Be(0);
+    }
+
+    [Fact]
+    public void StyleFormatter_HandsCustomRenderersTheOriginalRegionAndFormattedStyle()
+    {
+        var registry = new RegionRenderRegistry().RegisterBuiltInRenderers();
+        var probe = new ProbeRenderer();
+        registry.Register(probe);
+        using var renderer = new RegionOverlayRenderer(registry) { StyleFormatter = (_, _) => Blue };
+        using var surface = SKSurface.Create(new SKImageInfo(50, 50));
+        var region = new ProbeRegion(Red);
+
+        renderer.Render(surface.Canvas, [region], new RegionRenderState(), new Transform(50, 50));
+
+        probe.Seen.Should().BeSameAs(region);
+        probe.SeenStyle.Should().BeSameAs(Blue);
+        region.Style.Should().BeSameAs(Red);
+    }
+
+    private sealed class ProbeRegion(RegionStyle style) : IRegion
+    {
+        public const string ProbeTypeId = "probe";
+        public Guid Id { get; } = Guid.NewGuid();
+        public string TypeId => ProbeTypeId;
+        public IReadOnlyList<NormalizedPoint> Vertices { get; } = [new NormalizedPoint(0.5, 0.5)];
+        public IReadOnlyList<IDecoration> Decorations { get; } = [];
+        public RegionStyle Style { get; } = style;
+        public string? Label => null;
+        public int Revision => 0;
+        public Guid? GroupId => null;
+        public bool IsOpenPath => false;
+        public double Area => 0;
+    }
+    private sealed class ProbeRenderer : IRegionRenderer
+    {
+        public string TypeId => ProbeRegion.ProbeTypeId;
+        public ProbeRegion? Seen { get; private set; }
+        public RegionStyle? SeenStyle { get; private set; }
+        public void Render(IRegion region, in RegionRenderContext context)
+        {
+            Seen = (ProbeRegion)region;
+            SeenStyle = context.Style;
+        }
     }
 }

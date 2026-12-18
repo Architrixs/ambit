@@ -12,8 +12,9 @@ public sealed class TextRegionRenderer : IRegionRenderer
     public string TypeId => TextRegion.TextTypeId;
 
     /// <inheritdoc />
-    public void Render(SKCanvas canvas, IRegion region, RegionRenderState state, ICoordinateTransform transform, SkiaRenderResources resources)
+    public void Render(IRegion region, in RegionRenderContext context)
     {
+        var (canvas, style, state, transform, resources) = context;
         if (region is not TextRegion note) return;
 
         var origin = transform.ToControlSpace(new NormalizedPoint(0d, 0d));
@@ -28,12 +29,12 @@ public sealed class TextRegionRenderer : IRegionRenderer
         var bottomRight = RenderingUtilities.ToSkPoint(transform, new NormalizedPoint(bounds.Right, bounds.Bottom));
         var rect = new SKRect(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y);
 
-        if (resources.ConfigureLabelBackgroundPaint(note.BackgroundColorHex) is { } background)
+        if (resources.ConfigureLabelBackgroundPaint(style.LabelStyle?.BackgroundColorHex) is { } background)
         {
             canvas.DrawRect(rect, background);
         }
 
-        var paint = resources.ConfigureTextPaint(note.TextColorHex, fontPixels);
+        var paint = resources.ConfigureTextPaint(style.LabelStyle?.TextColorHex ?? style.StrokeColorHex, fontPixels);
         var metrics = paint.FontMetrics;
         var lineHeight = (float)(EstimatingTextMeasurer.LineHeightEm * fontPixels);
         var firstBaseline = rect.Top + (lineHeight - (metrics.Descent - metrics.Ascent)) / 2f - metrics.Ascent;
