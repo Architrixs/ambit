@@ -7,6 +7,12 @@ public sealed class RegionRenderRegistry
 {
     private readonly Dictionary<string, IRegionRenderer> _regionRenderers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IDecorationRenderer> _decorationRenderers = new(StringComparer.Ordinal);
+    private int _version;
+
+    /// <summary>
+    /// Gets a counter bumped whenever a renderer is added or replaced, so cached drawings made with the old set are dropped.
+    /// </summary>
+    internal int Version => Volatile.Read(ref _version);
 
     /// <summary>
     /// Registers a region renderer.
@@ -16,6 +22,7 @@ public sealed class RegionRenderRegistry
     {
         ArgumentNullException.ThrowIfNull(renderer);
         Register(renderer.TypeId, renderer, _regionRenderers, "region");
+        Interlocked.Increment(ref _version);
     }
 
     /// <summary>
@@ -26,6 +33,7 @@ public sealed class RegionRenderRegistry
     {
         ArgumentNullException.ThrowIfNull(renderer);
         Register(renderer.TypeId, renderer, _decorationRenderers, "decoration");
+        Interlocked.Increment(ref _version);
     }
 
     /// <summary>
@@ -35,7 +43,9 @@ public sealed class RegionRenderRegistry
     {
         ArgumentNullException.ThrowIfNull(renderer);
         if (string.IsNullOrWhiteSpace(renderer.TypeId)) throw new ArgumentException("Type identifier must be a non-empty string.", nameof(renderer));
-        return _regionRenderers.TryAdd(renderer.TypeId, renderer);
+        if (!_regionRenderers.TryAdd(renderer.TypeId, renderer)) return false;
+        Interlocked.Increment(ref _version);
+        return true;
     }
 
     /// <summary>
@@ -45,7 +55,9 @@ public sealed class RegionRenderRegistry
     {
         ArgumentNullException.ThrowIfNull(renderer);
         if (string.IsNullOrWhiteSpace(renderer.TypeId)) throw new ArgumentException("Type identifier must be a non-empty string.", nameof(renderer));
-        return _decorationRenderers.TryAdd(renderer.TypeId, renderer);
+        if (!_decorationRenderers.TryAdd(renderer.TypeId, renderer)) return false;
+        Interlocked.Increment(ref _version);
+        return true;
     }
 
     /// <summary>
@@ -55,6 +67,7 @@ public sealed class RegionRenderRegistry
     {
         ArgumentNullException.ThrowIfNull(renderer);
         _regionRenderers[renderer.TypeId] = renderer;
+        Interlocked.Increment(ref _version);
     }
 
     /// <summary>
@@ -64,6 +77,7 @@ public sealed class RegionRenderRegistry
     {
         ArgumentNullException.ThrowIfNull(renderer);
         _decorationRenderers[renderer.TypeId] = renderer;
+        Interlocked.Increment(ref _version);
     }
 
     /// <summary>

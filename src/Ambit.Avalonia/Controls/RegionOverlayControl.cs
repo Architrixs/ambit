@@ -232,7 +232,8 @@ public sealed class RegionOverlayControl : AmbitViewer, IDisposable
             var canvas = lease.SkCanvas;
             canvas.Save();
 
-            _control._renderer.Render(canvas, _control._regions, _control._renderState, transform, heatmap: _control._heatmap, cellGrid: null, backgroundImage: null);
+            // The full layer bounds, not the (possibly dirty-rect) clip, so cached layers stay complete.
+            _control._renderer.Render(canvas, _control._regions, _control._renderState, transform, new SKRect(0f, 0f, (float)Bounds.Width, (float)Bounds.Height), heatmap: _control._heatmap);
 
             canvas.Restore();
         }

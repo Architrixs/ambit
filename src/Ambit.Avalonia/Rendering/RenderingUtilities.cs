@@ -94,7 +94,8 @@ internal static class RenderingUtilities
 
     public static NormalizedPoint GetLabelAnchor(IRegion region, LabelPlacement placement)
     {
-        if (region.Vertices.Count == 0)
+        // PointRegion builds a new Vertices list on every access, and always has its one point.
+        if (region is not PointRegion && region.Vertices.Count == 0)
         {
             return new NormalizedPoint(0.5, 0.5);
         }
@@ -112,7 +113,7 @@ internal static class RenderingUtilities
         }
         else
         {
-            bounds = new NormalizedBounds(0.5, 0.5, 0.5, 0.5);
+            return new NormalizedPoint(0.5, 0.5);
         }
 
         return placement switch
@@ -124,6 +125,48 @@ internal static class RenderingUtilities
             LabelPlacement.CenterInside => new NormalizedPoint(bounds.Left + bounds.Width / 2d, bounds.Top + bounds.Height / 2d),
             _ => new NormalizedPoint(bounds.Left, bounds.Top)
         };
+    }
+
+    /// <summary>
+    /// Gets a region's extent in control space, or <see langword="false"/> when it has no geometry to measure.
+    /// Uses <see cref="IEditableRegion.Bounds"/> when available, otherwise the <see cref="IRegion.PathPoints"/>. All four
+    /// corners are mapped, so flipped transforms still give a proper rectangle.
+    /// </summary>
+    public static bool TryGetControlBounds(IRegion region, ICoordinateTransform transform, out SKRect rect)
+    {
+        if (region is not PointRegion && region.Vertices.Count == 0)
+        {
+            rect = default;
+            return false;
+        }
+
+        NormalizedBounds bounds;
+        if (region is IEditableRegion editable)
+        {
+            bounds = editable.Bounds;
+        }
+        else
+        {
+            var points = region.PathPoints;
+            if (points.Count == 0)
+            {
+                rect = default;
+                return false;
+            }
+
+            bounds = GeometryUtilities.GetBounds(points);
+        }
+
+        var a = transform.ToControlSpace(new NormalizedPoint(bounds.Left, bounds.Top));
+        var b = transform.ToControlSpace(new NormalizedPoint(bounds.Right, bounds.Bottom));
+        var c = transform.ToControlSpace(new NormalizedPoint(bounds.Right, bounds.Top));
+        var d = transform.ToControlSpace(new NormalizedPoint(bounds.Left, bounds.Bottom));
+        rect = new SKRect(
+            (float)Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X)),
+            (float)Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y)),
+            (float)Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X)),
+            (float)Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y)));
+        return true;
     }
 
     public static SKPoint GetDirectionVector(IRegion region, NormalizedPoint anchor)

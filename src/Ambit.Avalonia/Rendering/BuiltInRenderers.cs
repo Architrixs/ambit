@@ -178,6 +178,17 @@ public sealed class LabelDecorationRenderer : IDecorationRenderer
         DrawLabel(context.Canvas, labelDecoration.Anchor, labelDecoration.Text, context.Style.LabelStyle, context.Transform, context.Resources);
     }
 
+    /// <summary>The style used when a label has none of its own.</summary>
+    internal static readonly LabelStyle FallbackLabelStyle = new()
+    {
+        TextColorHex = "#FFFFFF",
+        BackgroundColorHex = "#1E293B",
+        FontSize = 11d,
+        Placement = LabelPlacement.TopLeft
+    };
+
+    private static readonly SKColor BorderColor = new(0x47, 0x55, 0x69); // Sleek slate border (#475569)
+
     internal static void DrawLabel(
         SKCanvas canvas,
         NormalizedPoint anchor,
@@ -186,31 +197,48 @@ public sealed class LabelDecorationRenderer : IDecorationRenderer
         ICoordinateTransform transform,
         SkiaRenderResources resources)
     {
-        var resolvedStyle = style ?? new LabelStyle
-        {
-            TextColorHex = "#FFFFFF",
-            BackgroundColorHex = "#1E293B",
-            FontSize = 11d,
-            Placement = LabelPlacement.TopLeft
-        };
+        var resolvedStyle = style ?? FallbackLabelStyle;
+        var layout = LayoutLabel(anchor, text, resolvedStyle, transform, resources);
 
-        var zoomFactor = (float)RenderingUtilities.GetZoomFactor(transform);
-        var scaledFontSize = (float)Math.Clamp(resolvedStyle.FontSize * zoomFactor, 9d, 28d);
-        var textPaint = resources.ConfigureTextPaint(resolvedStyle.TextColorHex, scaledFontSize);
         var backgroundPaint = resources.ConfigureLabelBackgroundPaint(resolvedStyle.BackgroundColorHex);
-        var borderPaint = resources.ConfigureOverlayPaint(new SKColor(0x47, 0x55, 0x69), 1.0f); // Sleek slate border (#475569)
+        if (backgroundPaint is not null)
+        {
+            canvas.DrawRoundRect(layout.Rect, layout.CornerRadius, layout.CornerRadius, backgroundPaint);
+            canvas.DrawRoundRect(layout.Rect, layout.CornerRadius, layout.CornerRadius, resources.ConfigureOverlayPaint(BorderColor, 1.0f));
+        }
+
+        if (resources.GetTextBlob(layout.Text, text, layout.FontSize) is { } blob)
+        {
+            var textPaint = resources.ConfigureTextPaint(resolvedStyle.TextColorHex, layout.FontSize);
+            canvas.DrawText(blob, layout.Rect.Left + layout.PaddingX, layout.Rect.Top + layout.PaddingY + layout.FontSize - 1f, textPaint);
+        }
+    }
+
+    /// <summary>
+    /// Computes where a label chip goes, in control pixels, without drawing it. Used for drawing and for culling, so
+    /// both agree on the label's extent, including the clamp that keeps it inside the content.
+    /// </summary>
+    internal static LabelLayout LayoutLabel(
+        NormalizedPoint anchor,
+        string text,
+        LabelStyle style,
+        ICoordinateTransform transform,
+        SkiaRenderResources resources)
+    {
+        var zoomFactor = (float)RenderingUtilities.GetZoomFactor(transform);
+        var fontSize = (float)Math.Clamp(style.FontSize * zoomFactor, 9d, 28d);
+        var measured = resources.GetText(text, fontSize);
 
         var anchorPoint = RenderingUtilities.ToSkPoint(transform, anchor);
         var imageRect = RenderingUtilities.GetControlRect(transform);
-        var measuredWidth = textPaint.MeasureText(text);
         var paddingX = Math.Clamp(8f * zoomFactor, 5f, 16f);
         var paddingY = Math.Clamp(4f * zoomFactor, 3f, 10f);
         var gap = Math.Clamp(6f * zoomFactor, 4f, 12f);
-        var width = measuredWidth + (paddingX * 2f);
-        var height = textPaint.TextSize + (paddingY * 2f);
+        var width = measured.Width + (paddingX * 2f);
+        var height = fontSize + (paddingY * 2f);
 
         float left, top;
-        switch (resolvedStyle.Placement)
+        switch (style.Placement)
         {
             case LabelPlacement.TopRight:
                 left = anchorPoint.X - width;
@@ -253,13 +281,9 @@ public sealed class LabelDecorationRenderer : IDecorationRenderer
             rect.Offset(0f, imageRect.Bottom - rect.Bottom);
         }
 
-        if (backgroundPaint is not null)
-        {
-            var radius = Math.Clamp(4f * zoomFactor, 3f, 8f);
-            canvas.DrawRoundRect(rect, radius, radius, backgroundPaint);
-            canvas.DrawRoundRect(rect, radius, radius, borderPaint);
-        }
-
-        canvas.DrawText(text, rect.Left + paddingX, rect.Top + paddingY + textPaint.TextSize - 1f, textPaint);
+        return new LabelLayout(rect, fontSize, paddingX, paddingY, Math.Clamp(4f * zoomFactor, 3f, 8f), measured);
     }
+
+    /// <summary>The computed placement of a label chip.</summary>
+    internal readonly record struct LabelLayout(SKRect Rect, float FontSize, float PaddingX, float PaddingY, float CornerRadius, TextCacheEntry Text);
 }

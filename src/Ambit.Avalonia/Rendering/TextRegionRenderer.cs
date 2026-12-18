@@ -35,13 +35,17 @@ public sealed class TextRegionRenderer : IRegionRenderer
         }
 
         var paint = resources.ConfigureTextPaint(style.LabelStyle?.TextColorHex ?? style.StrokeColorHex, fontPixels);
-        var metrics = paint.FontMetrics;
+        var metrics = resources.GetFontMetrics(fontPixels);
         var lineHeight = (float)(EstimatingTextMeasurer.LineHeightEm * fontPixels);
         var firstBaseline = rect.Top + (lineHeight - (metrics.Descent - metrics.Ascent)) / 2f - metrics.Ascent;
         for (var i = 0; i < layout.Lines.Count; i++)
         {
-            if (layout.Lines[i].Length == 0) continue;
-            canvas.DrawText(layout.Lines[i], rect.Left, firstBaseline + i * lineHeight, paint);
+            var line = layout.Lines[i];
+            if (line.Length == 0) continue;
+            if (resources.GetTextBlob(resources.GetText(line, fontPixels), line, fontPixels) is { } blob)
+            {
+                canvas.DrawText(blob, rect.Left, firstBaseline + i * lineHeight, paint);
+            }
         }
 
         var overlayColor = RenderingUtilities.GetOverlayColor(region, state);

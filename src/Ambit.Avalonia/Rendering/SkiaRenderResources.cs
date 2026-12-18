@@ -9,6 +9,11 @@ public sealed class SkiaRenderResources : IDisposable
 {
     private readonly Dictionary<string, SKColor> _colorCache = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SKPathEffect?> _pathEffectCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Text, float Size), TextCacheEntry> _textCache = [];
+    private readonly SKPaint _measurePaint = new() { IsAntialias = true };
+
+    /// <summary>The most text entries kept before the cache is emptied; bounds memory when many sizes go by during a zoom.</summary>
+    internal const int MaxTextCacheEntries = 2048;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SkiaRenderResources"/> class.
@@ -25,7 +30,17 @@ public sealed class SkiaRenderResources : IDisposable
         HeatmapPaint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High };
         SharedPath = new SKPath();
         SharedRoundRect = new SKRoundRect();
+        TextFont = TextPaint.ToFont();
     }
+
+    /// <summary>
+    /// Gets the font used to measure and shape label and note text. It mirrors <see cref="TextPaint"/>'s font settings,
+    /// so text drawn through it matches what <see cref="SKCanvas.DrawText(string, float, float, SKPaint)"/> would draw.
+    /// </summary>
+    internal SKFont TextFont { get; }
+
+    /// <summary>Gets the number of cached text entries; for tests.</summary>
+    internal int TextCacheCount => _textCache.Count;
 
     /// <summary>
     /// Gets the reusable stroke paint.
@@ -182,9 +197,81 @@ public sealed class SkiaRenderResources : IDisposable
         return LabelBackgroundPaint;
     }
 
+    /// <summary>
+    /// Gets the cached measurement for a string at a font size, measuring it on first use. Repeated frames with the
+    /// same labels then measure and shape nothing and allocate nothing.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="fontSize">The font size in pixels.</param>
+    /// <returns>The cache entry; its <see cref="TextCacheEntry.Width"/> is the advance width in pixels.</returns>
+    internal TextCacheEntry GetText(string text, float fontSize)
+    {
+        if (_textCache.TryGetValue((text, fontSize), out var cached))
+        {
+            return cached;
+        }
+
+        if (_textCache.Count >= MaxTextCacheEntries)
+        {
+            ClearTextCache();
+        }
+
+        // Measured once per text and size; a miss may allocate, a hit never does.
+        _measurePaint.TextSize = fontSize;
+        var entry = new TextCacheEntry(_measurePaint.MeasureText(text));
+        _textCache[(text, fontSize)] = entry;
+        return entry;
+    }
+
+    /// <summary>
+    /// Gets the shaped text blob for a cache entry, building it on first use. Returns <see langword="null"/> for text
+    /// with no glyphs. The blob is owned by the cache; a recorded picture that draws it keeps its own reference.
+    /// </summary>
+    /// <param name="entry">The entry returned by <see cref="GetText"/> for the same text and size.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="fontSize">The font size in pixels.</param>
+    /// <returns>The text blob positioned at the origin, or <see langword="null"/>.</returns>
+    internal SKTextBlob? GetTextBlob(TextCacheEntry entry, string text, float fontSize)
+    {
+        if (!entry.HasBlob)
+        {
+            TextFont.Size = fontSize;
+            entry.Blob = text.Length == 0 ? null : SKTextBlob.Create(text, TextFont, default);
+            entry.HasBlob = true;
+        }
+
+        return entry.Blob;
+    }
+
+    /// <summary>
+    /// Gets the font metrics at a font size without allocating.
+    /// </summary>
+    /// <param name="fontSize">The font size in pixels.</param>
+    /// <returns>The metrics.</returns>
+    internal SKFontMetrics GetFontMetrics(float fontSize)
+    {
+        TextFont.Size = fontSize;
+        TextFont.GetFontMetrics(out var metrics);
+        return metrics;
+    }
+
+    /// <summary>Disposes every cached text blob and empties the text cache.</summary>
+    internal void ClearTextCache()
+    {
+        foreach (var entry in _textCache.Values)
+        {
+            entry.Blob?.Dispose();
+        }
+
+        _textCache.Clear();
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
+        ClearTextCache();
+        TextFont.Dispose();
+        _measurePaint.Dispose();
         StrokePaint.Dispose();
         FillPaint.Dispose();
         OverlayPaint.Dispose();
@@ -225,4 +312,20 @@ public sealed class SkiaRenderResources : IDisposable
         _pathEffectCache[key] = effect;
         return effect;
     }
+}
+
+/// <summary>
+/// A cached text measurement and, once drawn, its shaped blob.
+/// </summary>
+/// <param name="width">The advance width in pixels.</param>
+internal sealed class TextCacheEntry(float width)
+{
+    /// <summary>Gets the advance width in pixels.</summary>
+    public float Width { get; } = width;
+
+    /// <summary>Gets or sets the shaped blob; <see langword="null"/> until built or for text with no glyphs.</summary>
+    public SKTextBlob? Blob { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether <see cref="Blob"/> has been built.</summary>
+    public bool HasBlob { get; set; }
 }

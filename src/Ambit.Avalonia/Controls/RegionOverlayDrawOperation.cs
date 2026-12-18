@@ -60,7 +60,7 @@ internal sealed class RegionOverlayDrawOperation : ICustomDrawOperation
         var canvas = lease.SkCanvas;
         canvas.Save();
         canvas.ClipRect(new SkiaSharp.SKRect((float)_bounds.X, (float)_bounds.Y, (float)_bounds.Right, (float)_bounds.Bottom));
-        _renderer.Render(canvas, _regions, _state, _transform, _heatmap, _cellGrid, _backgroundImage);
+        _renderer.Render(canvas, _regions, _state, _transform, new SkiaSharp.SKRect((float)_bounds.X, (float)_bounds.Y, (float)_bounds.Right, (float)_bounds.Bottom), _heatmap, _cellGrid, _backgroundImage);
         canvas.Restore();
     }
 

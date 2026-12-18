@@ -218,7 +218,8 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
 
             var regions = _layer.GetRegionsWithDrawing(_layer._controller.DrawingRegion, _layer._controller.Regions);
             var state = _layer._controller.BuildRenderState();
-            _layer._renderer.Render(canvas, regions, state, transform, heatmap: null, cellGrid: null, backgroundImage: null);
+            // The full layer bounds, not the (possibly dirty-rect) clip, so cached layers stay complete.
+            _layer._renderer.Render(canvas, regions, state, transform, new SKRect(0f, 0f, (float)Bounds.Width, (float)Bounds.Height));
 
             canvas.Restore();
         }
