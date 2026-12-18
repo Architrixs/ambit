@@ -60,4 +60,4 @@ All points are `0..1` normalized. All shapes have `Style` and optional `Label`.
 
 ## Add your own
 
-See `Extensibility` — implement `IEditableRegion`, a factory, and a renderer, then register both. The sample adds `CircleRegion` this way.
+See [Extensibility](./extensibility): derive from `RegionBase`, add a factory and a renderer, then register both. The sample adds `CircleRegion` this way.

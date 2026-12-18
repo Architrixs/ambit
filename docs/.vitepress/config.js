@@ -7,6 +7,7 @@ export default {
     logo: '/ambit_icon.png',
     nav: [
       { text: 'Guide', link: '/guide/getting-started' },
+      { text: 'API', link: '/api/' },
       { text: 'Live Demo', link: '/demo/index.html', target: '_blank' },
       { text: 'GitHub', link: 'https://github.com/architrixs/ambit' }
     ],
@@ -37,8 +38,20 @@ export default {
         text: 'Advanced Topics',
         items: [
           { text: 'Events', link: '/guide/events' },
+          { text: 'Undo and redo', link: '/guide/history' },
           { text: 'Extensibility', link: '/guide/extensibility' },
-          { text: 'Serialization & DTOs', link: '/guide/serialization' }
+          { text: 'Serialization & DTOs', link: '/guide/serialization' },
+          { text: 'GeoJSON import and export', link: '/guide/interop' }
+        ]
+      },
+      {
+        text: 'API reference',
+        items: [
+          { text: 'Overview', link: '/api/' },
+          { text: 'Ambit.Core', link: '/api/core/Ambit' },
+          { text: 'Ambit.Avalonia.Controls', link: '/api/avalonia/Ambit.Avalonia.Controls' },
+          { text: 'Ambit.Avalonia.Rendering', link: '/api/avalonia/Ambit.Avalonia.Rendering' },
+          { text: 'Ambit.Avalonia.Heatmaps', link: '/api/avalonia/Ambit.Avalonia.Heatmaps' }
         ]
       }
     ],

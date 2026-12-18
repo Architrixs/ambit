@@ -3,7 +3,7 @@
 Ambit doesn't keep history unless you ask. Your app might already have its own undo stack, so the controller stays out of the way by default. If you don't have one, `RegionHistory` is ready to use.
 
 ```csharp
-var history = new RegionHistory(controller, controller.Registry);
+var history = new RegionHistory(controller, registry); // the same registry you save with
 controller.History = history;
 ```
 

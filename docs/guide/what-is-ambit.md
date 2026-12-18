@@ -7,8 +7,10 @@ It started for marking regions on frames, but it works the same for photo markup
 **A few things people use it for:**
 
 - **Overlays**, lines, polygons, and masks
-- **Images & docs**, rectangles, ellipses, labels over photos or blueprints
+- **Images & docs**, rectangles, ellipses, points, text notes and arrows over photos or blueprints
 - **Grids**, paintable cell matrices for sensitivity or masking
+
+It also does multi-select and groups, opt-in undo and redo, and GeoJSON import and export.
 
 ## How it's built
 

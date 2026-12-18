@@ -48,6 +48,14 @@ jobs:
           cd docs
           npm install
 
+      - name: Generate API docs
+        run: |
+          dotnet tool restore
+          dotnet build src/Ambit.Core/Ambit.Core.csproj -c Release
+          dotnet build src/Ambit.Avalonia/Ambit.Avalonia.csproj -c Release
+          dotnet defaultdocumentation -a src/Ambit.Core/bin/Release/net10.0/Ambit.Core.dll -o docs/api/core --FileNameFactory NameAndMd5Mix --GeneratedPages Namespaces,Types
+          dotnet defaultdocumentation -a src/Ambit.Avalonia/bin/Release/net10.0/Ambit.Avalonia.dll -o docs/api/avalonia --FileNameFactory NameAndMd5Mix --GeneratedPages Namespaces,Types
+
       - name: Build VitePress
         run: |
           cd docs

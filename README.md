@@ -27,11 +27,20 @@ Needs **.NET 10** and **Avalonia 11.3+**. That's it.
 
 All points are stored as `0..1` normalized coordinates. The viewer handles pan, zoom, and letterboxing for you.
 
+## What's in it
+
+- Rectangles, ellipses, polygons, polylines, lines, points, text notes, and curved arrows that attach to shapes
+- Multi-select, marquee, groups, and rebindable keyboard shortcuts
+- Opt-in undo and redo (`RegionHistory`)
+- Save and load with plain DTOs, or export to GeoJSON
+- Custom shapes, drawing tools, and decorations, no library changes needed
+
 ---
 
 ## Quick start, show some shapes
 
 ```csharp
+using Avalonia;
 using Ambit;
 using Ambit.Avalonia.Controls;
 
@@ -55,6 +64,7 @@ overlay.UpdateRegions(new List<IRegion> { area });
 ## Quick start, let users edit
 
 ```csharp
+using Avalonia;
 using Ambit;
 using Ambit.Avalonia.Controls;
 
@@ -100,11 +110,12 @@ renders.Register(new TriangleRenderer());
 
 var renderer = new RegionOverlayRenderer(renders);
 var editor = new RegionEditorControl(controller, renderer);
+controller.RegionTypeRegistry = registry;
 ```
 
 The full `TriangleRegion` is in [the extensibility guide](docs/guide/extensibility.md).
 
-Same idea for decorations like badges or arrows. Check `samples/Ambit.Sample/Extensibility/` — it adds `CircleRegion` + `DirectionIndicatorDecoration`/`CountBadge` without touching any library code (edge-midpoint handles intentionally omitted from built-ins; add them via a custom region if needed).
+Same idea for decorations like badges. Check `samples/Ambit.Sample/Extensibility/` — it adds `CircleRegion` + `DirectionIndicatorDecoration`/`CountBadge` without touching any library code.
 
 ---
 
@@ -117,7 +128,7 @@ var registry = new RegionTypeRegistry().RegisterBuiltInTypes();
 
 // Save
 var dtos = controller.Regions.Select(r => registry.ToDto(r)).ToList();
-var json = JsonSerializer.Serialize(dtos);
+var json = JsonSerializer.Serialize(dtos); // System.Text.Json
 
 // Load
 var loaded = JsonSerializer.Deserialize<List<RegionDto>>(json)!;

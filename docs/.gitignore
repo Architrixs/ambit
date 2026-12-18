@@ -1,0 +1,6 @@
+node_modules/
+.vitepress/cache/
+.vitepress/dist/
+# generated in CI by DefaultDocumentation
+api/*
+!api/index.md

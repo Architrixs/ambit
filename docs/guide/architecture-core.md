@@ -23,6 +23,7 @@ This way zoom or window resize doesn't change your data. The viewer maps it to p
 | `DraggingRegion` | Moving a shape |
 | `DrawingNewRegion` | Drawing a new shape |
 | `PaintingCells` | Painting grid cells |
+| `MarqueeSelecting` | Rubber-banding a selection on empty canvas |
 
 ## Hit testing order
 

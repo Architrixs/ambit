@@ -7,6 +7,8 @@ Ambit doesn't pick a format for you. It gives you plain DTOs you can save howeve
 - `RegionDto`, type, points, style, label, decorations
 - `DecorationDto`, type, anchor, properties
 
+`RegionDto` also carries `GroupId` and a `SchemaVersion` (currently 2). Old data without a version still loads.
+
 ## Save and load
 
 ```csharp
@@ -31,5 +33,7 @@ If you added your own shape (like `CircleRegion`), add its factory before saving
 ```csharp
 registry.Register(new CircleRegionFactory());
 ```
+
+Points (`NormalizedPoint`) serialize fine with `System.Text.Json`, no custom converter needed.
 
 That's it, the same registry you use for drawing is used for saving.

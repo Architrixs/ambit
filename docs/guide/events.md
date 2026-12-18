@@ -14,11 +14,11 @@ Ambit is quiet until you do something. Here's what fires and when.
 
 ### Clicking outside to deselect
 
-If you click empty canvas and no shape is under the cursor, Ambit clears `SelectedRegionId` and fires `RenderStateChanged`, not `RegionsChanged`. That's intentional: selection is UI state, not saved data. The sample's sidebar updates on `RenderStateChanged` so it clears right away.
+If you click empty canvas and no shape is under the cursor, Ambit clears the selection (`SelectedRegionIds`) and fires `RenderStateChanged`, not `RegionsChanged`. That's intentional: selection is UI state, not saved data. The sample's sidebar updates on `RenderStateChanged` so it clears right away.
 
 ```csharp
 controller.RegionsChanged += (_, _) => Save(controller.Regions); // save
-controller.RenderStateChanged += (_, _) => UpdateUi(controller.SelectedRegionId); // select
+controller.RenderStateChanged += (_, _) => UpdateUi(controller.SelectedRegionIds); // select
 controller.CellsChanged += (_, _) => SaveGrid(controller.SelectedCells);
 ```
 

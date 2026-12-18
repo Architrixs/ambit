@@ -5,8 +5,8 @@ A quick walkthrough for adding Ambit to your Avalonia app.
 ## Install
 
 ```bash
-dotnet add package Ambit.Core
-dotnet add package Ambit.Avalonia
+dotnet add package Lib.Ambit
+dotnet add package Lib.Ambit.Avalonia
 ```
 
 Or reference the projects directly:
@@ -27,7 +27,7 @@ var registry = new RegionTypeRegistry().RegisterBuiltInTypes();
 registry.Register(new MyCustomFactory()); // if you have custom shapes
 ```
 
-If you run tests or have two editors with different custom shapes, make a separate registry for each. Otherwise they will share the same global one and custom shapes can leak between tests.
+There is no global registry. Two editors with different custom shapes just get two registries.
 
 ---
 
@@ -63,6 +63,7 @@ using Ambit.Avalonia.Controls;
 
 var controller = new RegionEditController();
 var editor = new RegionEditorControl(controller);
+controller.RegionTypeRegistry = registry; // needed for custom shapes
 
 controller.SetRegions(new IEditableRegion[] { area });
 
