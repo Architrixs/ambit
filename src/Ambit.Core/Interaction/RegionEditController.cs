@@ -254,6 +254,9 @@ public sealed partial class RegionEditController
         _regions.Clear();
         _regions.AddRange(regions);
         _selection.Prune(id => _regions.Exists(r => r.Id == id) && IsVisibleId(id));
+        // Snap loaded arrows to their targets (and detach dangling ones); Reset already tells the host everything changed.
+        ResolveAttachments();
+        _attachmentDirty.Clear();
         OnRegionsChanged(RegionsChangeKind.Reset);
     }
 
@@ -419,6 +422,7 @@ public sealed partial class RegionEditController
             case RegionEditState.DraggingHandle:
             case RegionEditState.DraggingRegion:
                 _drag.Update(normalizedPoint);
+                ResolveAttachments();
                 OnRenderStateChanged();
                 break;
 
@@ -450,7 +454,7 @@ public sealed partial class RegionEditController
         {
             case RegionEditState.DraggingHandle:
             case RegionEditState.DraggingRegion:
-                CommitDrag();
+                CommitDrag(controlPoint);
                 break;
 
             case RegionEditState.DrawingNewRegion:
@@ -481,6 +485,7 @@ public sealed partial class RegionEditController
     public void OnPointerDoubleTapped(ControlPoint controlPoint, PointerKind kind = PointerKind.Mouse)
     {
         TrackPointerKind(kind);
+        if (TryRequestTextEditAt(controlPoint, kind)) return;
         if (_drawing?.Tool.Gesture != DrawingGesture.ClickVertices) return;
 
         CommitDrawing();
@@ -506,7 +511,15 @@ public sealed partial class RegionEditController
         var region = session.Finish(CoordinateTransform);
         if (region is not null)
         {
+            if (region is IAttachingRegion attaching && session.AttachTargetId is { } targetId)
+            {
+                attaching.TailAttachedRegionId = targetId;
+            }
+
             _regions.Add(region);
+            // The Added event covers the new region, so its snap doesn't need a separate Modified.
+            ResolveAttachments();
+            _attachmentDirty.Clear();
             _selection.Select(region.Id, additive: false);
             OnRegionsChanged(RegionsChangeKind.Added, region.Id);
         }
@@ -536,10 +549,15 @@ public sealed partial class RegionEditController
         _selection.Clear();
         if (removed.Length == 0) return false;
 
+        var detached = DetachFrom(set);
+
         HoveredRegionId = null;
         HoveredHandleIndex = null;
         State = RegionEditState.Idle;
+        // Ordering: Removed first, then (only if any arrow lost its target) Modified for the detached arrows,
+        // both before RenderStateChanged. Hosts building undo see the delete, then the arrows' detach.
         OnRegionsChanged(RegionsChangeKind.Removed, removed);
+        if (detached.Length > 0) OnRegionsChanged(RegionsChangeKind.Modified, detached);
         OnRenderStateChanged();
         return true;
     }
@@ -667,6 +685,12 @@ public sealed partial class RegionEditController
         var session = new DrawingSession(tool, DefaultDrawStyle, normalizedPoint);
         if (session.Draft is null) return;
 
+        // A drag that starts on another region's body attaches an arrow tail to it when the shape supports that.
+        if (tool.Gesture == DrawingGesture.DragBox && session.Draft is IAttachingRegion)
+        {
+            session.AttachTargetId = FindAttachTarget(normalizedPoint, exclude: null)?.Id;
+        }
+
         _drawing = session;
         if (tool.Gesture == DrawingGesture.SingleClick)
         {
@@ -689,13 +713,24 @@ public sealed partial class RegionEditController
         }
     }
 
-    private void CommitDrag()
+    private void CommitDrag(ControlPoint releasePoint)
     {
         var moved = _drag.Moved;
+        var tailDragged = moved && _drag.IsHandleDrag && _drag.HandleIndex == 0 ? _drag.Targets[0] as IAttachingRegion : null;
         var ids = _drag.Targets.Select(r => r.Id).ToArray();
         _drag.Clear();
         State = RegionEditState.Idle;
-        if (moved) OnRegionsChanged(RegionsChangeKind.Modified, ids);
+
+        if (tailDragged is not null && CoordinateTransform is { } transform)
+        {
+            // Dropping the tail on another region's body attaches it there; dropping it anywhere else detaches it.
+            tailDragged.TailAttachedRegionId = FindAttachTarget(transform.ToNormalizedSpace(releasePoint), tailDragged.Id)?.Id;
+        }
+
+        ResolveAttachments();
+        var snapped = TakeAttachmentChanges();
+        if (moved) OnRegionsChanged(RegionsChangeKind.Modified, ids.Union(snapped).ToArray());
+        else if (snapped.Length > 0) OnRegionsChanged(RegionsChangeKind.Modified, snapped);
     }
 
     private void UpdateHover(ControlPoint controlPoint, PointerKind kind)
@@ -775,7 +810,9 @@ public sealed partial class RegionEditController
 
     private void OnRegionsChanged(RegionsChangeKind kind, params Guid[] ids)
     {
+        ApplyTextLayoutContext();
         RegionsChanged?.Invoke(this, new RegionsChangedEventArgs(kind, ids));
+        AfterRegionsChanged(kind, ids);
     }
 
     private void OnRenderStateChanged() => RenderStateChanged?.Invoke(this, EventArgs.Empty);

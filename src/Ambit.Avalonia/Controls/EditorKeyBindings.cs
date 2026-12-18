@@ -21,7 +21,7 @@ public sealed class EditorKeyBindings
     public IReadOnlyDictionary<KeyGesture, EditorAction> Bindings => _map;
 
     /// <summary>
-    /// Creates the default map: Delete, Esc, Enter, Ctrl+A, Ctrl+G, Ctrl+Shift+G, V, digits 1-9 for tools, arrows to nudge (Shift for large).
+    /// Creates the default map: Delete, Esc, Enter, Ctrl+A, Ctrl+G, Ctrl+Shift+G, V, L or F2 (edit text), digits 1-9 for tools, arrows to nudge (Shift for large).
     /// Backspace and undo/redo are not bound.
     /// </summary>
     /// <returns>A new, independent map.</returns>
@@ -35,6 +35,8 @@ public sealed class EditorKeyBindings
         b.Bind(new KeyGesture(Key.G, KeyModifiers.Control), EditorCommand.Group);
         b.Bind(new KeyGesture(Key.G, KeyModifiers.Control | KeyModifiers.Shift), EditorCommand.Ungroup);
         b.Bind(new KeyGesture(Key.V), EditorCommand.SelectTool);
+        b.Bind(new KeyGesture(Key.L), EditorCommand.EditText);
+        b.Bind(new KeyGesture(Key.F2), EditorCommand.EditText);
         for (var i = 1; i <= 9; i++)
         {
             b.Bind(new KeyGesture(Key.D0 + i), new EditorAction(EditorCommand.ActivateTool, i));

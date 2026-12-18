@@ -32,6 +32,9 @@ public enum EditorCommand
     /// <summary>Activate a drawing tool; <see cref="EditorAction.Argument"/> is its 1-based position in <see cref="DrawingToolRegistry.TypeIds"/>.</summary>
     ActivateTool,
 
+    /// <summary>Edit the selected text note, or the label of any other selected region.</summary>
+    EditText,
+
     /// <summary>Nudge the selection left by one step.</summary>
     NudgeLeft,
 

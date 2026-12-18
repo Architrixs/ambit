@@ -22,6 +22,8 @@ public static class BuiltInRenderers
         registry.TryRegister(new LineRegionRenderer());
         registry.TryRegister(new EllipseRegionRenderer());
         registry.TryRegister(new PointRegionRenderer());
+        registry.TryRegister(new ArrowRegionRenderer());
+        registry.TryRegister(new TextRegionRenderer());
         registry.TryRegister(new LabelDecorationRenderer());
         return registry;
     }

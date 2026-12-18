@@ -62,6 +62,9 @@ public sealed partial class RegionEditController
                 ActiveDrawTypeId = ids[action.Argument - 1];
                 return true;
 
+            case EditorCommand.EditText:
+                return BeginTextEdit();
+
             case EditorCommand.NudgeLeft: return Nudge(-1, 0, 1);
             case EditorCommand.NudgeRight: return Nudge(1, 0, 1);
             case EditorCommand.NudgeUp: return Nudge(0, -1, 1);
@@ -101,7 +104,8 @@ public sealed partial class RegionEditController
         }
 
         if (moved.Count == 0) return false;
-        OnRegionsChanged(RegionsChangeKind.Modified, moved.ToArray());
+        ResolveAttachments();
+        OnRegionsChanged(RegionsChangeKind.Modified, moved.Union(TakeAttachmentChanges()).ToArray());
         OnRenderStateChanged();
         return true;
     }

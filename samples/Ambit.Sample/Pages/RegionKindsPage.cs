@@ -171,6 +171,8 @@ public sealed class RegionKindsPage : UserControl, IDisposable
         var polylineMode = new RadioButton { Content = "Draw Polyline", FontSize = 12 };
         var polygonMode = new RadioButton { Content = "Draw Polygon", FontSize = 12 };
         var pointMode = new RadioButton { Content = "Place Point", FontSize = 12 };
+        var textMode = new RadioButton { Content = "Place Text", FontSize = 12 };
+        var arrowMode = new RadioButton { Content = "Draw Arrow", FontSize = 12 };
         var circleMode = new RadioButton { Content = "Draw Custom Circle", FontSize = 12 };
 
         selectMode.IsCheckedChanged += (_, _) => { if (selectMode.IsChecked == true) _controller.ActiveDrawTypeId = null; };
@@ -180,6 +182,8 @@ public sealed class RegionKindsPage : UserControl, IDisposable
         polylineMode.IsCheckedChanged += (_, _) => { if (polylineMode.IsChecked == true) _controller.ActiveDrawTypeId = PolylineRegion.PolylineTypeId; };
         polygonMode.IsCheckedChanged += (_, _) => { if (polygonMode.IsChecked == true) _controller.ActiveDrawTypeId = PolygonRegion.PolygonTypeId; };
         pointMode.IsCheckedChanged += (_, _) => { if (pointMode.IsChecked == true) _controller.ActiveDrawTypeId = PointRegion.PointTypeId; };
+        textMode.IsCheckedChanged += (_, _) => { if (textMode.IsChecked == true) _controller.ActiveDrawTypeId = TextRegion.TextTypeId; };
+        arrowMode.IsCheckedChanged += (_, _) => { if (arrowMode.IsChecked == true) _controller.ActiveDrawTypeId = ArrowRegion.ArrowTypeId; };
         circleMode.IsCheckedChanged += (_, _) => { if (circleMode.IsChecked == true) _controller.ActiveDrawTypeId = CircleRegion.CircleTypeId; };
 
         controlsPanel.Children.Add(selectMode);
@@ -189,6 +193,8 @@ public sealed class RegionKindsPage : UserControl, IDisposable
         controlsPanel.Children.Add(polylineMode);
         controlsPanel.Children.Add(polygonMode);
         controlsPanel.Children.Add(pointMode);
+        controlsPanel.Children.Add(textMode);
+        controlsPanel.Children.Add(arrowMode);
         controlsPanel.Children.Add(circleMode);
 
         _aspectRatioLockCheckbox = new CheckBox { Content = "Lock Aspect Ratio", IsChecked = false, Margin = new Thickness(0, 2, 0, 0), FontSize = 12 };

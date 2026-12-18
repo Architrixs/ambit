@@ -18,6 +18,10 @@ public static class WellKnownRegionTypes
     public const string Polyline = PolylineRegion.PolylineTypeId;
     /// <inheritdoc cref="PointRegion.PointTypeId"/>
     public const string Point = PointRegion.PointTypeId;
+    /// <inheritdoc cref="ArrowRegion.ArrowTypeId"/>
+    public const string Arrow = ArrowRegion.ArrowTypeId;
+    /// <inheritdoc cref="TextRegion.TextTypeId"/>
+    public const string Text = TextRegion.TextTypeId;
 
     /// <summary>Sample-only custom region — not registered by default. See <c>samples/Ambit.Sample/Extensibility</c>.</summary>
     public const string Circle = "circle";

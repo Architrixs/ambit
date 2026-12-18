@@ -36,6 +36,12 @@ public interface IRegion
     string? Label { get; }
 
     /// <summary>
+    /// Gets the points of the path used to hit-test an open-path region (see <see cref="IsOpenPath"/>).
+    /// Defaults to <see cref="Vertices"/>; curved shapes return a flattened sampling of the curve.
+    /// </summary>
+    IReadOnlyList<NormalizedPoint> PathPoints => Vertices;
+
+    /// <summary>
     /// Gets a counter incremented on every in-place mutation (handle move, translation, vertex insertion, group change).
     /// Consumers use it for exact change detection without serializing the region.
     /// </summary>

@@ -31,6 +31,16 @@ internal static class RenderingUtilities
             (float)Math.Max(topLeft.X, bottomRight.X), (float)Math.Max(topLeft.Y, bottomRight.Y));
     }
 
+    /// <summary>Width-to-height ratio of the whole content as it appears in control space; 1 when degenerate.</summary>
+    public static double GetContentAspectRatio(ICoordinateTransform transform)
+    {
+        var a = transform.ToControlSpace(new NormalizedPoint(0d, 0d));
+        var b = transform.ToControlSpace(new NormalizedPoint(1d, 1d));
+        var height = Math.Abs(b.Y - a.Y);
+        var ratio = height > 1e-9 ? Math.Abs(b.X - a.X) / height : 1d;
+        return ratio > 1e-9 ? ratio : 1d;
+    }
+
     public static double GetZoomFactor(ICoordinateTransform transform)
         => transform is IViewportTransform vp ? vp.ZoomFactor : 1d;
 

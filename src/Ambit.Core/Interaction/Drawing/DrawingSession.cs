@@ -31,6 +31,9 @@ internal sealed class DrawingSession
 
     public IEditableRegion? Draft { get; private set; }
 
+    /// <summary>Gets or sets the region the drag started on, for shapes that attach to another region.</summary>
+    public Guid? AttachTargetId { get; set; }
+
     /// <summary>Adds a committed vertex (click-vertices gesture) and refreshes the draft.</summary>
     public void AddVertex(NormalizedPoint point)
     {

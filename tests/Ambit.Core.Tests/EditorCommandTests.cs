@@ -97,17 +97,17 @@ public class EditorCommandTests
     {
         var c = Create();
         c.DrawingTools.Register(new StubTool("custom"));
-        c.Execute(new EditorAction(EditorCommand.ActivateTool, 7)).Should().BeTrue();
+        c.Execute(new EditorAction(EditorCommand.ActivateTool, 9)).Should().BeTrue();
         c.ActiveDrawTypeId.Should().Be("custom");
 
         c.DrawingTools.Register(new RectangleDrawingTool());
         c.DrawingTools.TypeIds[0].Should().Be("rectangle");
-        c.DrawingTools.TypeIds.Should().HaveCount(7);
+        c.DrawingTools.TypeIds.Should().HaveCount(9);
     }
 
     [Theory]
     [InlineData(0)]
-    [InlineData(7)]
+    [InlineData(9)]
     [InlineData(-1)]
     public void ActivateTool_OutOfRange_ReturnsFalse(int n)
     {

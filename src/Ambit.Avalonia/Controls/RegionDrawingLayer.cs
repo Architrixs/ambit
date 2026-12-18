@@ -53,6 +53,7 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
     {
         base.OnViewerTransformChanged(transform);
         _controller.CoordinateTransform = transform;
+        _controller.ContentAspectRatio = RenderingUtilities.GetContentAspectRatio(transform);
     }
 
     /// <inheritdoc />

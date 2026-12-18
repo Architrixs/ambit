@@ -9,6 +9,7 @@ public abstract class RegionBase : IEditableRegion
 {
     private readonly IDecoration[] _decorations;
     private Guid? _groupId;
+    private string? _label;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RegionBase"/> class.
@@ -29,7 +30,7 @@ public abstract class RegionBase : IEditableRegion
 
         Id = id ?? Guid.NewGuid();
         Style = style;
-        Label = label;
+        _label = label;
         _decorations = decorations?.ToArray() ?? Array.Empty<IDecoration>();
         _groupId = groupId;
     }
@@ -41,7 +42,16 @@ public abstract class RegionBase : IEditableRegion
     public RegionStyle Style { get; }
 
     /// <inheritdoc />
-    public string? Label { get; }
+    public string? Label => _label;
+
+    /// <inheritdoc />
+    public virtual bool TrySetLabel(string? label)
+    {
+        if (_label == label) return true;
+        _label = label;
+        Touch();
+        return true;
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<IDecoration> Decorations => _decorations;
@@ -66,6 +76,9 @@ public abstract class RegionBase : IEditableRegion
 
     /// <inheritdoc />
     public abstract IReadOnlyList<NormalizedPoint> Vertices { get; }
+
+    /// <inheritdoc />
+    public virtual IReadOnlyList<NormalizedPoint> PathPoints => Vertices;
 
     /// <inheritdoc />
     public abstract NormalizedBounds Bounds { get; }

@@ -315,3 +315,74 @@ public sealed class PointRegionRendererTests
         public NormalizedPoint ToNormalizedSpace(ControlPoint p) => new(p.X / w, p.Y / h);
     }
 }
+
+public sealed class ArrowRegionRendererTests
+{
+    private sealed class Transform(double w, double h) : ICoordinateTransform
+    {
+        public ControlPoint ToControlSpace(NormalizedPoint p) => new(p.X * w, p.Y * h);
+        public NormalizedPoint ToNormalizedSpace(ControlPoint p) => new(p.X / w, p.Y / h);
+    }
+
+    private static SKBitmap Draw(ArrowHeadStyle head, bool selected = false)
+    {
+        var registry = new RegionRenderRegistry().RegisterBuiltInRenderers();
+        using var renderer = new RegionOverlayRenderer(registry);
+        using var surface = SKSurface.Create(new SKImageInfo(200, 200));
+        surface.Canvas.Clear(SKColors.Transparent);
+        var style = new RegionStyle { StrokeColorHex = "#000000", StrokeThickness = 3, ArrowHeadStyle = head, ArrowHeadSizePixels = 24 };
+        var arrow = new ArrowRegion(new NormalizedPoint(0.1, 0.5), new NormalizedPoint(0.4, 0.5), new NormalizedPoint(0.9, 0.5), style);
+        var state = new RegionRenderState { SelectedRegionId = selected ? arrow.Id : null };
+
+        renderer.Render(surface.Canvas, [arrow], state, new Transform(200, 200), null);
+
+        var bitmap = new SKBitmap(200, 200);
+        surface.ReadPixels(bitmap.Info, bitmap.GetPixels(), bitmap.RowBytes, 0, 0);
+        return bitmap;
+    }
+
+    // Pixels one head-wing off the shaft axis, just behind the tip at x = 180.
+    private static byte WingAlpha(SKBitmap b) => b.GetPixel(170, 94).Alpha;
+
+    [Fact]
+    public void Render_DrawsTheShaftForEveryHeadStyle()
+    {
+        foreach (var head in Enum.GetValues<ArrowHeadStyle>())
+        {
+            using var bitmap = Draw(head);
+            bitmap.GetPixel(100, 100).Alpha.Should().BeGreaterThan(0, head.ToString());
+            bitmap.GetPixel(100, 20).Alpha.Should().Be(0, head.ToString());
+        }
+    }
+
+    [Fact]
+    public void Render_HeadStylesDifferAtTheTip()
+    {
+        using var none = Draw(ArrowHeadStyle.None);
+        using var open = Draw(ArrowHeadStyle.Open);
+        using var filled = Draw(ArrowHeadStyle.Filled);
+
+        // A wing stroke runs up and back from the tip; only open and filled heads put ink there.
+        WingAlpha(none).Should().Be(0);
+        CountInk(open).Should().BeGreaterThan(CountInk(none));
+        CountInk(filled).Should().BeGreaterThan(CountInk(open));
+    }
+
+    [Fact]
+    public void Render_SelectionAddsOverlay()
+    {
+        using var plain = Draw(ArrowHeadStyle.Open);
+        using var selected = Draw(ArrowHeadStyle.Open, selected: true);
+
+        CountInk(selected).Should().BeGreaterThan(CountInk(plain));
+    }
+
+    private static int CountInk(SKBitmap b)
+    {
+        var n = 0;
+        for (var y = 0; y < b.Height; y++)
+            for (var x = 0; x < b.Width; x++)
+                if (b.GetPixel(x, y).Alpha > 0) n++;
+        return n;
+    }
+}

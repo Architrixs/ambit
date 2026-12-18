@@ -48,6 +48,11 @@ public sealed class RegionOverlayRenderer : IDisposable
     public Func<IRegion, bool>? IsVisible { get; set; }
 
     /// <summary>
+    /// Gets or sets the measurer handed to text regions before they are drawn. Defaults to a <see cref="SkiaTextMeasurer"/>.
+    /// </summary>
+    public ITextMeasurer TextMeasurer { get; set; } = new SkiaTextMeasurer();
+
+    /// <summary>
     /// Gets the duration of the last render pass in milliseconds.
     /// </summary>
     public double LastRenderTimeMs { get; private set; }
@@ -92,12 +97,15 @@ public sealed class RegionOverlayRenderer : IDisposable
         }
 
         var zoom = RenderingUtilities.GetZoomFactor(transform);
+        var contentAspect = RenderingUtilities.GetContentAspectRatio(transform);
         for (var index = 0; index < regions.Count; index++)
         {
             var region = regions[index];
             if (IsVisible is { } isVisible && !isVisible(region)) continue;
             var effectiveRegion = region;
-            if (StyleFormatter?.Invoke(region, zoom) is { } overrideStyle)
+            if (region is ITextLayoutAware textAware) textAware.SetLayoutContext(TextMeasurer, contentAspect);
+            // Text notes read their own text and layout, so they skip the style-override wrapper.
+            if (region is not TextRegion && StyleFormatter?.Invoke(region, zoom) is { } overrideStyle)
             {
                 effectiveRegion = new StyledRegionWrapper(region, overrideStyle);
             }
@@ -150,6 +158,7 @@ public sealed class RegionOverlayRenderer : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        (TextMeasurer as IDisposable)?.Dispose();
         _heatmapRenderer.Dispose();
         _resources.Dispose();
     }

@@ -44,6 +44,7 @@ These work while the editor has focus (clicking it gives it focus). Nothing is g
 | `Ctrl+A` | Select all |
 | `Ctrl+G` / `Ctrl+Shift+G` | Group / ungroup the selection |
 | `V` | Back to selecting (leave draw mode) |
+| `L` / `F2` | Edit the selected text note, or the label of any other shape |
 | `1`-`9` | Pick a drawing tool: rectangle, ellipse, polygon, polyline, line, point (registration order) |
 | Arrows | Nudge the selection about one pixel; hold `Shift` for ten times that |
 

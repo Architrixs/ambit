@@ -72,6 +72,21 @@ public sealed class RegionStyle
     public double PointRingThickness { get; init; } = 2.0;
 
     /// <summary>
+    /// Gets or initializes how the head of an <see cref="ArrowRegion"/> is drawn.
+    /// </summary>
+    public ArrowHeadStyle ArrowHeadStyle { get; init; } = ArrowHeadStyle.Open;
+
+    /// <summary>
+    /// Gets or initializes the length of each arrowhead stroke in control pixels; it does not scale with zoom.
+    /// </summary>
+    public double ArrowHeadSizePixels { get; init; } = 12.0;
+
+    /// <summary>
+    /// Gets or initializes the angle between the arrow shaft and each arrowhead stroke, in degrees.
+    /// </summary>
+    public double ArrowHeadAngleDegrees { get; init; } = 28.0;
+
+    /// <summary>
     /// Creates a copy of this style with the specified overrides.
     /// Eliminates verbose manual cloning seen in host code (e.g. CloneWithStyle).
     /// </summary>
@@ -90,7 +105,10 @@ public sealed class RegionStyle
         double? pointRadiusPixels = null,
         string? pointRingColorHex = null,
         bool clearPointRingColorHex = false,
-        double? pointRingThickness = null)
+        double? pointRingThickness = null,
+        ArrowHeadStyle? arrowHeadStyle = null,
+        double? arrowHeadSizePixels = null,
+        double? arrowHeadAngleDegrees = null)
     {
         return new RegionStyle
         {
@@ -105,6 +123,9 @@ public sealed class RegionStyle
             PointRadiusPixels = pointRadiusPixels ?? PointRadiusPixels,
             PointRingColorHex = clearPointRingColorHex ? null : (pointRingColorHex ?? PointRingColorHex),
             PointRingThickness = pointRingThickness ?? PointRingThickness,
+            ArrowHeadStyle = arrowHeadStyle ?? ArrowHeadStyle,
+            ArrowHeadSizePixels = arrowHeadSizePixels ?? ArrowHeadSizePixels,
+            ArrowHeadAngleDegrees = arrowHeadAngleDegrees ?? ArrowHeadAngleDegrees,
         };
     }
 }
@@ -125,4 +146,19 @@ public enum PointMarkerShape
 
     /// <summary>A map-pin whose tip sits on the point.</summary>
     Pin,
+}
+
+/// <summary>
+/// Describes how the head of an <see cref="ArrowRegion"/> is drawn.
+/// </summary>
+public enum ArrowHeadStyle
+{
+    /// <summary>No head; the arrow is a plain curve.</summary>
+    None,
+
+    /// <summary>An open V made of two strokes.</summary>
+    Open,
+
+    /// <summary>A filled triangle.</summary>
+    Filled,
 }

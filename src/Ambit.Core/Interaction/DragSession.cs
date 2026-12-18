@@ -12,6 +12,12 @@ internal sealed class DragSession
 
     public bool Moved { get; private set; }
 
+    /// <summary>Gets a value indicating whether the drag moves a single handle rather than whole bodies.</summary>
+    public bool IsHandleDrag => _isHandleDrag && _targets.Count > 0;
+
+    /// <summary>Gets the dragged handle index; meaningful only while <see cref="IsHandleDrag"/> is true.</summary>
+    public int HandleIndex => _handleIndex;
+
     public IReadOnlyList<IEditableRegion> Targets => _targets;
 
     public void BeginHandle(IEditableRegion region, int handleIndex, NormalizedPoint start)

@@ -79,7 +79,7 @@ public sealed class HitTester
 
             if (region.IsOpenPath)
             {
-                var distSq = DistanceSquaredToPath(controlPoint, region.Vertices, transform);
+                var distSq = DistanceSquaredToPath(controlPoint, region.PathPoints, transform);
                 if (distSq <= openPathRadius * openPathRadius && (bestOpen is null || distSq < bestOpenDistSq - 1e-9))
                 {
                     bestOpen = region;

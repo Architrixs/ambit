@@ -12,7 +12,7 @@ public sealed class DrawingToolRegistry
     /// <summary>
     /// Initializes a new instance of the <see cref="DrawingToolRegistry"/> class.
     /// </summary>
-    /// <param name="includeBuiltIns">When <see langword="true"/>, rectangle, ellipse, polygon, polyline, line and point tools are pre-registered, in that order: rectangle, ellipse, polygon, polyline, line, point.</param>
+    /// <param name="includeBuiltIns">When <see langword="true"/>, rectangle, ellipse, polygon, polyline, line, point and arrow tools are pre-registered, in that order: rectangle, ellipse, polygon, polyline, line, point, arrow.</param>
     public DrawingToolRegistry(bool includeBuiltIns = true)
     {
         if (!includeBuiltIns) return;
@@ -22,6 +22,8 @@ public sealed class DrawingToolRegistry
         Register(new PolylineDrawingTool());
         Register(new LineDrawingTool());
         Register(new PointDrawingTool());
+        Register(new ArrowDrawingTool());
+        Register(new TextDrawingTool());
     }
 
     /// <summary>

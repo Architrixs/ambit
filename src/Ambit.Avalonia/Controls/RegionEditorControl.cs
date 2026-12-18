@@ -3,8 +3,12 @@ using Ambit.Avalonia.Rendering;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using System;
+using System.Linq;
 
 namespace Ambit.Avalonia.Controls;
 
@@ -19,6 +23,8 @@ public sealed class RegionEditorControl : AmbitViewer, IDisposable
     private readonly RegionDrawingLayer _drawingLayer;
     private readonly CellGridLayer _cellGridLayer;
     private readonly HeatmapOverlayLayer _heatmapLayer;
+    private TextBox? _textEditor;
+    private Guid _textEditId;
 
     /// <summary>
     /// Gets the duration of the last render pass in milliseconds.
@@ -49,6 +55,10 @@ public sealed class RegionEditorControl : AmbitViewer, IDisposable
         Children.Add(_heatmapLayer);
         Children.Add(_cellGridLayer);
         Children.Add(_drawingLayer);
+
+        // Real font metrics for text notes; the controller and the renderer share one measurer so bounds match drawing.
+        _controller.TextMeasurer = _renderer.TextMeasurer;
+        _controller.TextEditRequested += OnTextEditRequested;
     }
 
     /// <summary>
@@ -75,9 +85,90 @@ public sealed class RegionEditorControl : AmbitViewer, IDisposable
         set => _drawingLayer.Shortcuts = value;
     }
 
+    private void OnTextEditRequested(object? sender, TextEditRequestedEventArgs e)
+    {
+        var transform = _controller.CoordinateTransform;
+        if (transform is null) return;
+
+        EndTextEdit(commit: true);
+
+        var topLeft = transform.ToControlSpace(new NormalizedPoint(e.Bounds.Left, e.Bounds.Top));
+        var bottomRight = transform.ToControlSpace(new NormalizedPoint(e.Bounds.Right, e.Bounds.Bottom));
+        var origin = transform.ToControlSpace(new NormalizedPoint(0d, 0d));
+        var unit = transform.ToControlSpace(new NormalizedPoint(1d, 1d));
+        var region = _controller.Regions.FirstOrDefault(r => r.Id == e.RegionId);
+        var note = region as TextRegion;
+
+        var fontSize = note is null ? 14d : Math.Max(8d, note.FontSize * Math.Abs(unit.Y - origin.Y));
+        var width = note?.MaxWidth is { } wrap
+            ? wrap * Math.Abs(unit.X - origin.X)
+            : Math.Max(Math.Abs(bottomRight.X - topLeft.X) + fontSize, 120d);
+
+        var editor = new TextBox
+        {
+            Text = e.CurrentText,
+            AcceptsReturn = true,
+            TextWrapping = note?.MaxWidth is null && note is not null ? TextWrapping.NoWrap : TextWrapping.Wrap,
+            FontSize = fontSize,
+            Padding = new Thickness(2),
+            MinWidth = width,
+            MaxWidth = note?.MaxWidth is not null ? width : double.PositiveInfinity,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(Math.Min(topLeft.X, bottomRight.X) - 3d, Math.Min(topLeft.Y, bottomRight.Y) - 3d, 0d, 0d),
+            Background = new SolidColorBrush(Color.Parse("#E61E293B")),
+            Foreground = Brushes.White,
+            CaretBrush = Brushes.White,
+        };
+        // Tunnel so Enter and Esc are ours before the TextBox consumes them; the editor's shortcuts never see these keys.
+        editor.AddHandler(KeyDownEvent, OnTextEditorKeyDown, RoutingStrategies.Tunnel);
+        editor.LostFocus += OnTextEditorLostFocus;
+
+        _textEditId = e.RegionId;
+        _textEditor = editor;
+        Children.Add(editor);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_textEditor != editor) return;
+            editor.Focus();
+            editor.SelectAll();
+        }, DispatcherPriority.Input);
+    }
+
+    private void OnTextEditorKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            EndTextEdit(commit: false);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            EndTextEdit(commit: true);
+            e.Handled = true;
+        }
+    }
+
+    private void OnTextEditorLostFocus(object? sender, RoutedEventArgs e) => EndTextEdit(commit: true);
+
+    private void EndTextEdit(bool commit)
+    {
+        var editor = _textEditor;
+        if (editor is null) return;
+
+        _textEditor = null;
+        var text = editor.Text;
+        editor.LostFocus -= OnTextEditorLostFocus;
+        editor.RemoveHandler(KeyDownEvent, OnTextEditorKeyDown);
+        Children.Remove(editor);
+        _drawingLayer.Focus();
+        if (commit) _controller.CommitText(_textEditId, text);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
+        _controller.TextEditRequested -= OnTextEditRequested;
         _drawingLayer.Dispose();
         _cellGridLayer.Dispose();
         _heatmapLayer.Dispose();
