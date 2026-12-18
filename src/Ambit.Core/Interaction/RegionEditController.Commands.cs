@@ -62,6 +62,12 @@ public sealed partial class RegionEditController
                 ActiveDrawTypeId = ids[action.Argument - 1];
                 return true;
 
+            case EditorCommand.Undo:
+                return History?.Undo() ?? false;
+
+            case EditorCommand.Redo:
+                return History?.Redo() ?? false;
+
             case EditorCommand.EditText:
                 return BeginTextEdit();
 

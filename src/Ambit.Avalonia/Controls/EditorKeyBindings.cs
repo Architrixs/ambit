@@ -22,7 +22,7 @@ public sealed class EditorKeyBindings
 
     /// <summary>
     /// Creates the default map: Delete, Esc, Enter, Ctrl+A, Ctrl+G, Ctrl+Shift+G, V, L or F2 (edit text), digits 1-9 for tools, arrows to nudge (Shift for large).
-    /// Backspace and undo/redo are not bound.
+    /// Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo, but only when the controller has a <see cref="RegionHistory"/>. Backspace is not bound.
     /// </summary>
     /// <returns>A new, independent map.</returns>
     public static EditorKeyBindings Default()
@@ -34,6 +34,9 @@ public sealed class EditorKeyBindings
         b.Bind(new KeyGesture(Key.A, KeyModifiers.Control), EditorCommand.SelectAll);
         b.Bind(new KeyGesture(Key.G, KeyModifiers.Control), EditorCommand.Group);
         b.Bind(new KeyGesture(Key.G, KeyModifiers.Control | KeyModifiers.Shift), EditorCommand.Ungroup);
+        b.Bind(new KeyGesture(Key.Z, KeyModifiers.Control), EditorCommand.Undo);
+        b.Bind(new KeyGesture(Key.Z, KeyModifiers.Control | KeyModifiers.Shift), EditorCommand.Redo);
+        b.Bind(new KeyGesture(Key.Y, KeyModifiers.Control), EditorCommand.Redo);
         b.Bind(new KeyGesture(Key.V), EditorCommand.SelectTool);
         b.Bind(new KeyGesture(Key.L), EditorCommand.EditText);
         b.Bind(new KeyGesture(Key.F2), EditorCommand.EditText);

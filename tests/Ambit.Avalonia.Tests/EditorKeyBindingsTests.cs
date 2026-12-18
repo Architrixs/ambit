@@ -26,11 +26,21 @@ public class EditorKeyBindingsTests
     }
 
     [Fact]
-    public void Default_DoesNotBindBackspaceOrUndo()
+    public void Default_DoesNotBindBackspace()
+    {
+        EditorKeyBindings.Default().TryGet(new KeyGesture(Key.Back), out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Default_BindsUndoAndRedo()
     {
         var b = EditorKeyBindings.Default();
-        b.TryGet(new KeyGesture(Key.Back), out _).Should().BeFalse();
-        b.TryGet(new KeyGesture(Key.Z, KeyModifiers.Control), out _).Should().BeFalse();
+        b.TryGet(new KeyGesture(Key.Z, KeyModifiers.Control), out var undo).Should().BeTrue();
+        undo.Command.Should().Be(EditorCommand.Undo);
+        b.TryGet(new KeyGesture(Key.Z, KeyModifiers.Control | KeyModifiers.Shift), out var redo).Should().BeTrue();
+        redo.Command.Should().Be(EditorCommand.Redo);
+        b.TryGet(new KeyGesture(Key.Y, KeyModifiers.Control), out var redo2).Should().BeTrue();
+        redo2.Command.Should().Be(EditorCommand.Redo);
     }
 
     [Fact]

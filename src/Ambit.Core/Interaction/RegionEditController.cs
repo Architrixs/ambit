@@ -556,8 +556,11 @@ public sealed partial class RegionEditController
         State = RegionEditState.Idle;
         // Ordering: Removed first, then (only if any arrow lost its target) Modified for the detached arrows,
         // both before RenderStateChanged. Hosts building undo see the delete, then the arrows' detach.
-        OnRegionsChanged(RegionsChangeKind.Removed, removed);
-        if (detached.Length > 0) OnRegionsChanged(RegionsChangeKind.Modified, detached);
+        InBatch(() =>
+        {
+            OnRegionsChanged(RegionsChangeKind.Removed, removed);
+            if (detached.Length > 0) OnRegionsChanged(RegionsChangeKind.Modified, detached);
+        });
         OnRenderStateChanged();
         return true;
     }

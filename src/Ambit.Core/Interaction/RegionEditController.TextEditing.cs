@@ -117,8 +117,11 @@ public sealed partial class RegionEditController
             if (region.Label == label || !region.TrySetLabel(label)) return false;
         }
 
-        OnRegionsChanged(RegionsChangeKind.Modified, regionId);
-        RefreshAttachments(); // a longer note moves its edge, so attached arrows must follow
+        InBatch(() =>
+        {
+            OnRegionsChanged(RegionsChangeKind.Modified, regionId);
+            RefreshAttachments(); // a longer note moves its edge, so attached arrows must follow
+        });
         OnRenderStateChanged();
         return true;
     }

@@ -43,12 +43,13 @@ These work while the editor has focus (clicking it gives it focus). Nothing is g
 | `Enter` | Finish the shape you're drawing (polygons, polylines) |
 | `Ctrl+A` | Select all |
 | `Ctrl+G` / `Ctrl+Shift+G` | Group / ungroup the selection |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo, once you set a [history](./history) (`Ctrl+Shift+Z` redoes too) |
 | `V` | Back to selecting (leave draw mode) |
 | `L` / `F2` | Edit the selected text note, or the label of any other shape |
 | `1`-`9` | Pick a drawing tool: rectangle, ellipse, polygon, polyline, line, point (registration order) |
 | Arrows | Nudge the selection about one pixel; hold `Shift` for ten times that |
 
-A key is only marked handled if it actually did something, so your own shortcuts still work. Undo is yours to bind, Ambit has no `Ctrl+Z`.
+A key is only marked handled if it actually did something, so your own shortcuts still work. Undo and redo only act if you've set a `RegionHistory`, otherwise the keys stay yours.
 
 To change them, edit the bindings:
 

@@ -58,6 +58,12 @@ public enum EditorCommand
 
     /// <summary>Nudge the selection down by ten steps.</summary>
     NudgeDownLarge,
+
+    /// <summary>Undo the last change. Does nothing unless <see cref="RegionEditController.History"/> is set.</summary>
+    Undo,
+
+    /// <summary>Redo the last undone change. Does nothing unless <see cref="RegionEditController.History"/> is set.</summary>
+    Redo,
 }
 
 /// <summary>
