@@ -24,8 +24,9 @@ public sealed class CountBadgeDecorationRenderer : IDecorationRenderer
         var fill=resources.FillPaint; fill.Color=new SKColor(239,68,68);
         var stroke=resources.StrokePaint; stroke.Color=SKColors.White; stroke.StrokeWidth=1.5f; stroke.PathEffect=null;
         canvas.DrawCircle(pt,10f,fill); canvas.DrawCircle(pt,10f,stroke);
-        var tp=resources.ConfigureTextPaint("#FFFFFF",11f); var text=badge.Count.ToString(); var w=tp.MeasureText(text);
-        canvas.DrawText(text, pt.X - w/2f, pt.Y + 4f, tp);
+        var paint = resources.ConfigureTextPaint("#FFFFFF");
+        var font = resources.ConfigureTextFont(11f);
+        canvas.DrawText(badge.Count.ToString(), pt.X, pt.Y + 4f, SKTextAlign.Center, font, paint);
     }
 }
 

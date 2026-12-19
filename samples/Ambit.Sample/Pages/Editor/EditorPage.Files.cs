@@ -1,4 +1,5 @@
 using System;
+using Avalonia.Input.Platform;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -154,9 +155,7 @@ public sealed partial class EditorPage
 
         if (topLevel?.Clipboard is { } clipboard)
         {
-#pragma warning disable CS0618 // TryGetTextAsync is newer than some 11.3 targets we test against
-            return await clipboard.GetTextAsync();
-#pragma warning restore CS0618
+            return await clipboard.TryGetTextAsync();
         }
 
         return null;

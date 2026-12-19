@@ -209,7 +209,7 @@ public sealed class LabelDecorationRenderer : IDecorationRenderer
 
         if (resources.GetTextBlob(layout.Text, text, layout.FontSize) is { } blob)
         {
-            var textPaint = resources.ConfigureTextPaint(resolvedStyle.TextColorHex, layout.FontSize);
+            var textPaint = resources.ConfigureTextPaint(resolvedStyle.TextColorHex);
             canvas.DrawText(blob, layout.Rect.Left + layout.PaddingX, layout.Rect.Top + layout.PaddingY + layout.FontSize - 1f, textPaint);
         }
     }

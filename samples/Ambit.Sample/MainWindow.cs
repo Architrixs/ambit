@@ -33,8 +33,9 @@ public sealed class MainWindow : Window
             // Our own paper-and-ink title bar. The system frame stays (SystemDecorations.Full), so edges still
             // resize and Windows snapping keeps working; only the grey caption is replaced.
             ExtendClientAreaToDecorationsHint = true;
-            ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
             ExtendClientAreaTitleBarHeightHint = TitleBar.BarHeight;
+            // Avalonia 12 draws its own title and caption buttons in the extended area; ours replace them.
+            global::Avalonia.Controls.Chrome.WindowDrawnDecorations.SetTitleBarDecorations(this, global::Avalonia.Controls.Chrome.TitleBarDecorations.None);
 
             var titleBar = new TitleBar(this, "shapes and annotations over images and video");
             var root = new DockPanel();

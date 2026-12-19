@@ -15,7 +15,7 @@ dotnet add package Lib.Ambit
 dotnet add package Lib.Ambit.Avalonia
 ```
 
-Needs **.NET 10** and **Avalonia 11.3+**. That's it.
+Needs **.NET 10** and **Avalonia 12**. That's it. On Avalonia 11, use Ambit 2.x.
 
 ## How it works
 

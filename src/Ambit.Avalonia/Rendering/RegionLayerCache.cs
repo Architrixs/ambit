@@ -336,7 +336,7 @@ internal sealed class RegionLayerCache : IDisposable
         canvas.Clear(SKColors.Transparent);
         canvas.Save();
         canvas.Translate(-deviceRect.Left, -deviceRect.Top);
-        canvas.Concat(ref matrix);
+        canvas.Concat(in matrix);
         canvas.DrawPicture(entry.Picture);
         canvas.Restore();
 

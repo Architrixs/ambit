@@ -34,7 +34,7 @@ public sealed class TextRegionRenderer : IRegionRenderer
             canvas.DrawRect(rect, background);
         }
 
-        var paint = resources.ConfigureTextPaint(style.LabelStyle?.TextColorHex ?? style.StrokeColorHex, fontPixels);
+        var paint = resources.ConfigureTextPaint(style.LabelStyle?.TextColorHex ?? style.StrokeColorHex);
         var metrics = resources.GetFontMetrics(fontPixels);
         var lineHeight = (float)(EstimatingTextMeasurer.LineHeightEm * fontPixels);
         var firstBaseline = rect.Top + (lineHeight - (metrics.Descent - metrics.Ascent)) / 2f - metrics.Ascent;

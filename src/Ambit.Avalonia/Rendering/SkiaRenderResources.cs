@@ -10,7 +10,7 @@ public sealed class SkiaRenderResources : IDisposable
     private readonly Dictionary<string, SKColor> _colorCache = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SKPathEffect?> _pathEffectCache = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Text, float Size), TextCacheEntry> _textCache = [];
-    private readonly SKPaint _measurePaint = new() { IsAntialias = true };
+    private readonly SKFont _measureFont = new() { Edging = SKFontEdging.Antialias };
     private readonly SKPaint _blendLayerPaint = new();
 
     /// <summary>The most text entries kept before the cache is emptied; bounds memory when many sizes go by during a zoom.</summary>
@@ -28,10 +28,10 @@ public sealed class SkiaRenderResources : IDisposable
         HandleStrokePaint = new SKPaint { IsAntialias = true, IsStroke = true, Style = SKPaintStyle.Stroke };
         TextPaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
         LabelBackgroundPaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
-        HeatmapPaint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High };
+        HeatmapPaint = new SKPaint { IsAntialias = true };
         SharedPath = new SKPath();
         SharedRoundRect = new SKRoundRect();
-        TextFont = TextPaint.ToFont();
+        TextFont = new SKFont { Edging = SKFontEdging.Antialias };
     }
 
     /// <summary>
@@ -82,6 +82,9 @@ public sealed class SkiaRenderResources : IDisposable
     /// Gets the reusable heatmap paint.
     /// </summary>
     public SKPaint HeatmapPaint { get; }
+
+    /// <summary>Gets the sampling used to scale the heatmap up smoothly.</summary>
+    public SKSamplingOptions HeatmapSampling { get; } = new(SKCubicResampler.Mitchell);
 
     /// <summary>
     /// Gets the reusable shared path.
@@ -170,16 +173,27 @@ public sealed class SkiaRenderResources : IDisposable
     }
 
     /// <summary>
-    /// Configures the reusable text paint.
+    /// Configures the reusable text paint. It carries only the colour; size and typeface live on the font from
+    /// <see cref="ConfigureTextFont"/>: <c>canvas.DrawText(text, x, y, SKTextAlign.Left, font, paint)</c>.
     /// </summary>
     /// <param name="textColorHex">The text color.</param>
-    /// <param name="fontSize">The font size.</param>
     /// <returns>The configured text paint.</returns>
-    public SKPaint ConfigureTextPaint(string textColorHex, float fontSize)
+    public SKPaint ConfigureTextPaint(string textColorHex)
     {
         TextPaint.Color = GetColor(textColorHex);
-        TextPaint.TextSize = fontSize;
         return TextPaint;
+    }
+
+    /// <summary>
+    /// Gets the reusable text font at a size, in the renderer's typeface (see <see cref="RegionOverlayRenderer.Typeface"/>).
+    /// Use it to measure and draw text in custom renderers.
+    /// </summary>
+    /// <param name="fontSize">The font size in pixels.</param>
+    /// <returns>The configured font.</returns>
+    public SKFont ConfigureTextFont(float fontSize)
+    {
+        TextFont.Size = fontSize;
+        return TextFont;
     }
 
     /// <summary>
@@ -218,8 +232,8 @@ public sealed class SkiaRenderResources : IDisposable
         }
 
         // Measured once per text and size; a miss may allocate, a hit never does.
-        _measurePaint.TextSize = fontSize;
-        var entry = new TextCacheEntry(_measurePaint.MeasureText(text));
+        _measureFont.Size = fontSize;
+        var entry = new TextCacheEntry(_measureFont.MeasureText(text));
         _textCache[(text, fontSize)] = entry;
         return entry;
     }
@@ -278,8 +292,7 @@ public sealed class SkiaRenderResources : IDisposable
     /// <param name="typeface">The typeface.</param>
     internal void SetTypeface(SKTypeface? typeface)
     {
-        TextPaint.Typeface = typeface;
-        _measurePaint.Typeface = typeface;
+        _measureFont.Typeface = typeface;
         TextFont.Typeface = typeface;
         ClearTextCache();
     }
@@ -301,7 +314,7 @@ public sealed class SkiaRenderResources : IDisposable
         ClearTextCache();
         TextFont.Dispose();
         _blendLayerPaint.Dispose();
-        _measurePaint.Dispose();
+        _measureFont.Dispose();
         StrokePaint.Dispose();
         FillPaint.Dispose();
         OverlayPaint.Dispose();

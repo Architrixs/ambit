@@ -44,7 +44,9 @@ public sealed class HeatmapRenderer : IDisposable
         }
 
         var destination = RenderingUtilities.GetControlRect(transform);
-        canvas.DrawBitmap(_bitmap, destination, resources.HeatmapPaint);
+        // The grid is tiny; scale it up smoothly rather than as blocks.
+        using var image = SKImage.FromBitmap(_bitmap);
+        canvas.DrawImage(image, destination, resources.HeatmapSampling, resources.HeatmapPaint);
     }
 
     /// <inheritdoc />

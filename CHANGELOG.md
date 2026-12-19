@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0
+
+Same features as 2.0, built for **Avalonia 12** (and SkiaSharp 3). Stay on 2.x if your app is on Avalonia 11.
+
+### Breaking
+- Needs Avalonia 12.
+- `SkiaRenderResources.ConfigureTextPaint(color)` no longer takes a size; size and typeface come from the new `ConfigureTextFont(size)`. Draw with `canvas.DrawText(text, x, y, align, font, paint)`.
+
 ## 2.0.0
 
 ### New

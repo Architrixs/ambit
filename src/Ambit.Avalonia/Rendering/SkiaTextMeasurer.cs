@@ -14,7 +14,7 @@ public sealed class SkiaTextMeasurer : ITextMeasurer, IDisposable
 
     private readonly object _gate = new();
     private readonly Dictionary<(string Text, double MaxWidthEm), TextLayout> _cache = [];
-    private readonly SKPaint _paint = new() { IsAntialias = true, TextSize = ReferenceSize };
+    private readonly SKFont _font = new() { Edging = SKFontEdging.Antialias, Size = ReferenceSize };
 
     /// <summary>
     /// Gets or sets the typeface text is measured with, or <see langword="null"/> for Skia's default. Keep it the same
@@ -22,12 +22,12 @@ public sealed class SkiaTextMeasurer : ITextMeasurer, IDisposable
     /// </summary>
     public SKTypeface? Typeface
     {
-        get => _paint.Typeface;
+        get => _font.Typeface;
         set
         {
             lock (_gate)
             {
-                _paint.Typeface = value;
+                _font.Typeface = value;
                 _cache.Clear();
             }
         }
@@ -61,9 +61,9 @@ public sealed class SkiaTextMeasurer : ITextMeasurer, IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose() => _paint.Dispose();
+    public void Dispose() => _font.Dispose();
 
-    private double Width(string text) => text.Length == 0 ? 0d : _paint.MeasureText(text) / ReferenceSize;
+    private double Width(string text) => text.Length == 0 ? 0d : _font.MeasureText(text) / ReferenceSize;
 
     private void Wrap(string paragraph, double maxWidthEm, List<string> lines)
     {

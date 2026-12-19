@@ -171,7 +171,7 @@ public sealed class MainView : UserControl
         var footer = new StackPanel { Spacing = 4, Children = { version } };
         if (full)
         {
-            footer.Children.Add(new TextBlock { Text = ".NET 10 · Avalonia 11", FontSize = Tokens.FontTiny, Foreground = Tokens.Muted, Margin = new Thickness(0, 4, 0, 0) });
+            footer.Children.Add(new TextBlock { Text = ".NET 10 · Avalonia 12", FontSize = Tokens.FontTiny, Foreground = Tokens.Muted, Margin = new Thickness(0, 4, 0, 0) });
             footer.Children.Add(new TextBlock
             {
                 Text = "github.com/Architrixs/ambit",

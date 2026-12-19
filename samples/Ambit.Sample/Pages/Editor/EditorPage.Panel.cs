@@ -220,7 +220,7 @@ public sealed partial class EditorPage
         _propertiesHint.LineHeight = 17;
 
         // Label / text
-        _labelBox = new TextBox { Watermark = "Label" };
+        _labelBox = new TextBox { PlaceholderText = "Label" };
         _labelBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { CommitLabel(); e.Handled = true; }
