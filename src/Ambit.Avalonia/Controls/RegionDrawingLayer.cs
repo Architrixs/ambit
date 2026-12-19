@@ -39,6 +39,8 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
         Focusable = true;
 
         _controller.RenderStateChanged += OnControllerRenderStateChanged;
+        // SetRegions, undo/redo and other host-driven changes only raise RegionsChanged, so redraw on that too.
+        _controller.RegionsChanged += OnControllerRenderStateChanged;
         _controller.CursorChanged += OnControllerCursorChanged;
         this.DoubleTapped += OnDoubleTappedEvent;
     }
@@ -171,6 +173,7 @@ public class RegionDrawingLayer : AmbitLayer, IDisposable
     public void Dispose()
     {
         _controller.RenderStateChanged -= OnControllerRenderStateChanged;
+        _controller.RegionsChanged -= OnControllerRenderStateChanged;
         _controller.CursorChanged -= OnControllerCursorChanged;
         this.DoubleTapped -= OnDoubleTappedEvent;
         if (_ownsRenderer)

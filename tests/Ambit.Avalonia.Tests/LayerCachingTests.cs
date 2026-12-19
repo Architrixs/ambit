@@ -92,7 +92,7 @@ public sealed class LayerCachingTests
     [Fact]
     public void InvalidateLayerCache_PicksUpImpureStyleFormatter()
     {
-        using var cached = new RegionOverlayRenderer { RasterizeStableLayers = false };
+        using var cached = new RegionOverlayRenderer { EnableLayerCaching = true, RasterizeStableLayers = false };
         using var direct = new RegionOverlayRenderer { EnableLayerCaching = false };
         var transform = new ViewportTransform(Width, Height);
         var regions = CreateScene(30);
@@ -189,7 +189,7 @@ public sealed class LayerCachingTests
     [Fact]
     public void CachedLayers_AreReleasedWhenCachingIsTurnedOffAndOnDispose()
     {
-        var renderer = new RegionOverlayRenderer();
+        var renderer = new RegionOverlayRenderer { EnableLayerCaching = true };
         var transform = new ViewportTransform(Width, Height);
         var regions = CreateScene(40);
         using var surface = SKSurface.Create(new SKImageInfo(Width, Height));
@@ -216,7 +216,7 @@ public sealed class LayerCachingTests
     [Fact]
     public void HeatmapOnlyCallsWithNoRegions_DoNotEvictTheRegionCache()
     {
-        using var renderer = new RegionOverlayRenderer();
+        using var renderer = new RegionOverlayRenderer { EnableLayerCaching = true };
         var transform = new ViewportTransform(Width, Height);
         var regions = CreateScene(40);
         using var surface = SKSurface.Create(new SKImageInfo(Width, Height));

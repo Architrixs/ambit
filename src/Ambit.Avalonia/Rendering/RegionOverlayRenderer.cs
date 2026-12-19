@@ -8,7 +8,7 @@ namespace Ambit.Avalonia.Rendering;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Layer caching.</b> With <see cref="EnableLayerCaching"/> on (the default) the renderer keeps recorded drawings
+/// <b>Layer caching.</b> With <see cref="EnableLayerCaching"/> on (off by default) the renderer keeps recorded drawings
 /// of the regions that are not changing and replays them, so a frame only re-draws the <i>live</i> regions: the
 /// hovered one, the selected ones, and any whose <see cref="IRegion.Revision"/> changed in the last few frames
 /// (a shape being dragged or drawn, an arrow following it). Stacking order is kept exactly: the list is split into
@@ -109,10 +109,12 @@ public sealed class RegionOverlayRenderer : IDisposable
 
     /// <summary>
     /// Gets or sets a value indicating whether regions that are not changing are kept as recorded layers and replayed
-    /// instead of re-drawn (see the remarks on <see cref="RegionOverlayRenderer"/>). Defaults to <see langword="true"/>.
+    /// instead of re-drawn (see the remarks on <see cref="RegionOverlayRenderer"/>). Defaults to <see langword="false"/>:
+    /// on a GPU-backed Avalonia canvas, replaying the cached layers measured slower than drawing the shapes directly,
+    /// so only turn it on for large, mostly static scenes after measuring.
     /// Turning it off frees the cached layers on the next render.
     /// </summary>
-    public bool EnableLayerCaching { get; set; } = true;
+    public bool EnableLayerCaching { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether cached layers that are reused are also kept as bitmaps in device pixels,
