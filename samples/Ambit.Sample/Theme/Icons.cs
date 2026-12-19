@@ -44,10 +44,17 @@ public static class Icons
         ["restore"] = "M4,7 H11 V14 H4 Z M7,7 V4 H14 V11 H11",
         ["grid"] = "M2.5,2.5 H15.5 V15.5 H2.5 Z M2.5,6.8 H15.5 M2.5,11.2 H15.5 M6.8,2.5 V15.5 M11.2,2.5 V15.5",
         ["zoom"] = "M7.5,2.5 A5,5 0 1 1 7.5,12.5 A5,5 0 1 1 7.5,2.5 Z M11.2,11.2 L15.5,15.5 M5.2,7.5 H9.8 M7.5,5.2 V9.8",
+        ["document"] = "M4,1.5 H10.5 L14.5,5.5 V16.5 H4 Z M10.5,1.5 V5.5 H14.5 M6.5,9 H12 M6.5,11.5 H12 M6.5,14 H10",
+        ["highlight"] = "M2,15.5 H16 M4,12.5 L9.5,3 L13.5,5.3 L8,14.8 Z",
+        ["redact"] = "M2,3.5 H16 M2,14.5 H16 M2.5,6.5 H15.5 V11.5 H2.5 Z",
+        ["prev"] = "M11.5,3.5 L6,9 L11.5,14.5",
+        ["next"] = "M6.5,3.5 L12,9 L6.5,14.5",
+        ["open"] = "M1.5,15.5 V3 H6.5 L8.5,5 H15 V8 M1.5,15.5 L4.5,8 H16.5 L13.5,15.5 Z",
+        ["image"] = "M2,3 H16 V15 H2 Z M2,12.5 L6.5,8 L10,11.5 L12,9.5 L16,13 M12.2,5.2 A1.3,1.3 0 1 1 12.2,7.8 A1.3,1.3 0 1 1 12.2,5.2 Z",
     };
 
     // Glyphs that look better partly filled.
-    private static readonly HashSet<string> Filled = new() { "point", "play" };
+    private static readonly HashSet<string> Filled = new() { "point", "play", "highlight" };
 
     /// <summary>Gets whether a glyph exists for <paramref name="key"/>.</summary>
     public static bool Has(string key) => Strokes.ContainsKey(key);
@@ -70,6 +77,10 @@ public static class Icons
         if (key == "point")
         {
             canvas.Children.Add(new global::Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M9,7.6 A1.4,1.4 0 1 1 9,10.4 A1.4,1.4 0 1 1 9,7.6 Z"), Fill = ink });
+        }
+        else if (key == "redact")
+        {
+            canvas.Children.Add(new global::Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M2.5,6.5 H15.5 V11.5 H2.5 Z"), Fill = ink });
         }
 
         return new Viewbox

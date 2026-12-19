@@ -20,6 +20,8 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.15" />
     <PackageReference Include="FFmpegVideoPlayer.Avalonia" Version="2.7.0" />
     <PackageReference Include="FFmpegVideoPlayer.Core" Version="2.7.0" />
+    <!-- PDF rendering for the Documents page. 4.x is the last line built on SkiaSharp 2.88. -->
+    <PackageReference Include="PDFtoImage" Version="4.1.1" />
   </ItemGroup>
 
   <ItemGroup>

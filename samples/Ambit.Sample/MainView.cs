@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Ambit.Sample.Pages;
+using Ambit.Sample.Pages.Documents;
 using Ambit.Sample.Pages.Editor;
 using Ambit.Sample.Theme;
 using Avalonia;
@@ -29,6 +30,7 @@ public sealed class MainView : UserControl
         ("Cell grid", "Cells", "Paint grid cells", "grid", () => new CellGridPage()),
         ("Video & heatmap", "Video", "Overlay on live video", "play", () => new VideoPlaybackPage()),
         ("Benchmark", "Bench", "Thousands of shapes", "zoom", () => new PerformanceBenchmarkPage()),
+        ("Documents", "Docs", "Mark up real PDFs", "document", () => new DocumentsPage()),
     };
 
     private readonly ContentControl _contentArea;

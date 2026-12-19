@@ -40,6 +40,9 @@ public static class SharedAssets
         return $"avares://{asmName}/{assetPath.TrimStart('/')}";
     }
 
+    /// <summary>Opens a file under Assets/. The browser build embeds them under its own assembly name.</summary>
+    public static System.IO.Stream OpenAsset(string assetPath) => AssetLoader.Open(new Uri(GetResourceUri(assetPath)));
+
     // ── Avalonia Bitmap (used only where an Avalonia Image control is needed) ──
     private static readonly Lazy<Bitmap> _lazySchoenbrunnBitmap = new(() =>
     {
