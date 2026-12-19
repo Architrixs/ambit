@@ -128,10 +128,10 @@ var registry = new RegionTypeRegistry().RegisterBuiltInTypes();
 
 // Save
 var dtos = controller.Regions.Select(r => registry.ToDto(r)).ToList();
-var json = JsonSerializer.Serialize(dtos); // System.Text.Json
+var json = JsonSerializer.Serialize(dtos, AmbitJsonContext.Default.ListRegionDto);
 
 // Load
-var loaded = JsonSerializer.Deserialize<List<RegionDto>>(json)!;
+var loaded = JsonSerializer.Deserialize(json, AmbitJsonContext.Default.ListRegionDto)!;
 controller.SetRegions(loaded.Select(dto => registry.CreateRegion(dto)));
 ```
 

@@ -12,6 +12,7 @@
 - Keyboard shortcuts you can rebind (`EditorKeyBindings`). They only fire when the editor has focus.
 - Opt-in undo and redo with `RegionHistory`.
 - GeoJSON import and export.
+- `AmbitJsonContext`, source-generated JSON for the DTOs, so saving works in trimmed, AOT and browser builds.
 - `RegionBase` so a custom shape only writes its geometry.
 - API reference generated from the XML docs.
 

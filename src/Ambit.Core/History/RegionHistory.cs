@@ -234,7 +234,7 @@ public sealed class RegionHistory : IDisposable
             else
             {
                 var dto = _registry.ToDto(region);
-                var key = JsonSerializer.Serialize(dto);
+                var key = JsonSerializer.Serialize(dto, AmbitJsonContext.Default.RegionDto);
                 // Keep sharing the previous DTO when a reported region turns out unchanged.
                 entry = useCache && _cache.TryGetValue(region, out cached) && string.Equals(cached.Key, key, StringComparison.Ordinal)
                     ? cached with { Revision = revision }
