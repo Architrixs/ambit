@@ -21,7 +21,9 @@ internal static class DocumentScene
         StrokeColorHex = "#00FFD93D",
         StrokeThickness = 1,
         FillColorHex = Tokens.AccentHex,
-        FillOpacity = 0.35,
+        FillOpacity = 0.75,
+        // Multiplied like a real highlighter: the text under it stays black, only the paper turns yellow.
+        BlendMode = RegionBlendMode.Multiply,
     };
 
     public static RegionStyle Redact { get; } = new()
