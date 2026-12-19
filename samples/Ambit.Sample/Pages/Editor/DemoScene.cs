@@ -37,7 +37,8 @@ internal static class DemoScene
         // and the main gate above it, the parterre runs down from it, the woods fill the left, the fountains sit
         // left and right, and the city is up top. Labels are a fixed pixel size (one label is ~8% of the image
         // height when fitted), so each one gets its own patch: Palace above its left corner, the parterre label
-        // inside its zone, the tripwire off to the east road and the callout in the open city to the upper right.
+        // inside its zone, the tripwire off to the east road and the callout (pointing at the entrance avenue,
+        // above the Palace label) in the open city to the upper right.
 
         // Palace block: a plain labelled zone.
         var palace = new RectangleRegion(
@@ -133,10 +134,10 @@ internal static class DemoScene
             new NormalizedPoint(0.678, 0.795), new NormalizedPoint(0.746, 0.885), fountainStyle,
             label: "Fountain E", groupId: fountains);
 
-        // The callout: note -> arrow (tail attached to the note) -> ringed point.
+        // The callout: note -> arrow (tail attached to the note) -> ringed point on the entrance avenue.
         var note = new TextRegion(
             new NormalizedPoint(0.640, 0.300),
-            "Main gate",
+            "Entrance",
             new RegionStyle
             {
                 StrokeColorHex = Tokens.InkHex,
@@ -145,7 +146,7 @@ internal static class DemoScene
             fontSize: 0.05);
 
         var gate = new PointRegion(
-            new NormalizedPoint(0.4805, 0.548),
+            new NormalizedPoint(0.4805, 0.482),
             new RegionStyle
             {
                 StrokeColorHex = Tokens.InkHex,
@@ -157,7 +158,8 @@ internal static class DemoScene
             });
 
         var arrowStart = new NormalizedPoint(0.635, 0.335);
-        var arrowEnd = new NormalizedPoint(0.489, 0.533);
+        // The target sits on the avenue above the forecourt, well clear of the Palace label below it.
+        var arrowEnd = new NormalizedPoint(0.489, 0.468);
         var arrow = new ArrowRegion(
             arrowStart,
             new NormalizedPoint(0.540, 0.300),

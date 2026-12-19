@@ -1,16 +1,39 @@
 using System;
 using Ambit.Avalonia.Controls;
+using Ambit.Avalonia.Rendering;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using SkiaSharp;
 
 namespace Ambit.Sample;
 
 public static class SharedAssets
 {
+    private static readonly Lazy<SKTypeface?> _lazyLabelTypeface = new(() =>
+    {
+        try
+        {
+            // The browser has no system fonts, so labels would fall back to whatever Skia finds. Use the app's Inter.
+            using var stream = AssetLoader.Open(new Uri("avares://Avalonia.Fonts.Inter/Assets/Inter-Medium.ttf"));
+            return SKTypeface.FromStream(stream);
+        }
+        catch
+        {
+            return null;
+        }
+    });
+
+    /// <summary>Gets the typeface used for labels and notes on every canvas: Inter, like the rest of the app.</summary>
+    public static SKTypeface? LabelTypeface => _lazyLabelTypeface.Value;
+
+    /// <summary>Creates a renderer that draws labels and notes in the app's font.</summary>
+    public static RegionOverlayRenderer CreateRenderer(RegionRenderRegistry? registry = null) =>
+        new(registry) { Typeface = LabelTypeface };
+
     private static string GetResourceUri(string assetPath)
     {
         var asmName = typeof(SharedAssets).Assembly.GetName().Name;
@@ -96,7 +119,7 @@ public static class SharedAssets
     /// </summary>
     public static RegionEditorControl CreateEditorWithBackground(RegionEditController controller)
     {
-        return new RegionEditorControl(controller)
+        return new RegionEditorControl(controller, CreateRenderer())
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment   = VerticalAlignment.Stretch,

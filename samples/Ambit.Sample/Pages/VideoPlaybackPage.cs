@@ -46,7 +46,7 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
     {
         _controller = new RegionEditController();
 
-        _editor = new RegionEditorControl(_controller)
+        _editor = new RegionEditorControl(_controller, SharedAssets.CreateRenderer())
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment   = VerticalAlignment.Stretch,

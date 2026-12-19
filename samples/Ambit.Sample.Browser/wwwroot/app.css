@@ -12,18 +12,60 @@ body, html {
     height: 100%;
     width: 100%;
     background-color: #FFF8E7;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     justify-content: center;
     align-items: center;
     display: flex;
     pointer-events: none;
 }
 
-.avalonia-splash h2 {
-    font-weight: 800;
-    font-size: 1.5rem;
+.avalonia-splash .splash-card {
+    background: #FFFFFF;
+    border: 2px solid #111111;
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 0 #111111;
+    padding: 20px 28px 22px;
+    min-width: 240px;
     color: #111111;
-    letter-spacing: 0;
+}
+
+.avalonia-splash h2 {
+    margin: 0 0 4px;
+    font-weight: 800;
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+    color: #111111;
+}
+
+.avalonia-splash p {
+    margin: 0 0 14px;
+    font-size: 0.85rem;
+    color: #4B4B4B;
+}
+
+/* An ink-bordered track with a yellow block sliding along it, instead of a spinner. */
+.avalonia-splash .splash-bar {
+    position: relative;
+    height: 10px;
+    border: 2px solid #111111;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #FFF8E7;
+}
+
+.avalonia-splash .splash-bar span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 35%;
+    background: #FFD93D;
+    border-right: 2px solid #111111;
+    animation: splash-slide 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes splash-slide {
+    from { left: 0; }
+    to { left: 65%; }
 }
 
 .avalonia-splash.splash-close {

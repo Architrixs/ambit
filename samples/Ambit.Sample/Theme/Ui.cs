@@ -180,57 +180,92 @@ public static class Ui
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
     };
 
-    /// <summary>Width of the right-hand panel on every page.</summary>
+    /// <summary>Width of the right-hand panel on wide pages; it narrows on medium widths.</summary>
     public const double PanelWidth = 290;
+    private const double NarrowPanelWidth = 270;
+
+    /// <summary>Below this page width the panel moves under the canvas.</summary>
+    private const double SidePanelMinWidth = 760;
 
     /// <summary>
-    /// The layout every page shares: a one-line title row, a toolbar over the canvas (the hero), a fixed-width
-    /// panel of cards on the right and an optional full-width footer.
+    /// The layout every page shares: a one-line title row, a toolbar over the canvas (the hero), a panel of cards on
+    /// the right and an optional full-width footer. Only the canvas row is star-sized, so when the window gets short
+    /// the canvas shrinks and the header, toolbar and footer stay whole; the panel scrolls. On a narrow page the
+    /// panel moves under the canvas.
     /// </summary>
     public static Grid PageShell(string title, string subtitle, Control toolbar, Control canvas, Control panel, Control? footer = null)
     {
-        var grid = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions($"*,{PanelWidth}"),
-            RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto"),
-            Margin = new Thickness(18, 14, 20, 18),
-        };
+        var grid = new Grid { Margin = new Thickness(18, 14, 20, 18) };
 
-        var header = new StackPanel
+        var subtitleText = new TextBlock
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 12,
-            Margin = new Thickness(0, 0, 0, 12),
-            Children =
-            {
-                new TextBlock { Text = title, FontSize = 20, FontWeight = Tokens.Heavy, Foreground = Tokens.Ink, LetterSpacing = -0.3, VerticalAlignment = VerticalAlignment.Bottom },
-                new TextBlock { Text = subtitle, FontSize = Tokens.FontBody, Foreground = Tokens.Muted, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 2), TextTrimming = TextTrimming.CharacterEllipsis },
-            },
+            Text = subtitle,
+            FontSize = Tokens.FontBody,
+            Foreground = Tokens.Muted,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(12, 0, 0, 2),
+            TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        Grid.SetColumnSpan(header, 2);
-        grid.Children.Add(header);
+        var titleText = new TextBlock { Text = title, FontSize = 20, FontWeight = Tokens.Heavy, Foreground = Tokens.Ink, LetterSpacing = -0.3, VerticalAlignment = VerticalAlignment.Bottom };
+        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+        DockPanel.SetDock(titleText, Dock.Left);
+        header.Children.Add(titleText);
+        header.Children.Add(subtitleText);
 
         toolbar.Margin = new Thickness(0, 0, 0, 10);
-        Grid.SetRow(toolbar, 1);
+        canvas.MinHeight = 160;
+        grid.Children.Add(header);
         grid.Children.Add(toolbar);
-
-        Grid.SetRow(canvas, 2);
         grid.Children.Add(canvas);
-
-        panel.Margin = new Thickness(18, 0, 0, 0);
-        Grid.SetRow(panel, 1);
-        Grid.SetRowSpan(panel, 2);
-        Grid.SetColumn(panel, 1);
         grid.Children.Add(panel);
-
         if (footer is not null)
         {
             footer.Margin = new Thickness(0, 14, 4, 4);
-            Grid.SetRow(footer, 3);
-            Grid.SetColumnSpan(footer, 2);
             grid.Children.Add(footer);
         }
 
+        bool? sideBySide = null;
+        double panelWidth = 0;
+        void Arrange(Size size)
+        {
+            var side = size.Width >= SidePanelMinWidth;
+            var width = size.Width >= 1050 ? PanelWidth : NarrowPanelWidth;
+            if (!side) panel.MaxHeight = Math.Max(180, size.Height * 0.4);
+            if (side == sideBySide && width == panelWidth) return;
+            sideBySide = side;
+            panelWidth = width;
+
+            grid.ColumnDefinitions = side ? new ColumnDefinitions($"*,{width}") : new ColumnDefinitions("*");
+            grid.RowDefinitions = side ? new RowDefinitions("Auto,Auto,*,Auto") : new RowDefinitions("Auto,Auto,*,Auto,Auto");
+            Grid.SetColumnSpan(header, side ? 2 : 1);
+            Grid.SetRow(toolbar, 1);
+            Grid.SetRow(canvas, 2);
+
+            if (side)
+            {
+                panel.Margin = new Thickness(18, 0, 0, 0);
+                panel.MaxHeight = double.PositiveInfinity;
+                Grid.SetRow(panel, 1);
+                Grid.SetRowSpan(panel, 2);
+                Grid.SetColumn(panel, 1);
+            }
+            else
+            {
+                panel.Margin = new Thickness(0, 14, 0, 0);
+                Grid.SetRow(panel, 3);
+                Grid.SetRowSpan(panel, 1);
+                Grid.SetColumn(panel, 0);
+            }
+
+            if (footer is not null)
+            {
+                Grid.SetRow(footer, side ? 3 : 4);
+                Grid.SetColumnSpan(footer, side ? 2 : 1);
+            }
+        }
+
+        Arrange(new Size(1200, 800));
+        grid.SizeChanged += (_, e) => Arrange(e.NewSize);
         return grid;
     }
 
@@ -369,6 +404,14 @@ public static class Ui
         return grid;
     }
 
+    /// <summary>Just the frame-and-dot mark, cropped to its ink.</summary>
+    public static Image BrandMark(double size = 28) => new()
+    {
+        Source = new CroppedBitmap(SharedAssets.AmbitIcon, new PixelRect(48, 48, 505, 505)),
+        Width = size,
+        Height = size,
+    };
+
     /// <summary>The brand lockup: the frame-and-dot mark beside the wordmark, both cropped to their ink.</summary>
     public static StackPanel Brand(double height = 26) => new()
     {
@@ -377,7 +420,7 @@ public static class Ui
         Children =
         {
             // Pixel boxes of the ink inside the padded, transparent PNGs (Assets/ambit_icon.png, Assets/ambit.png).
-            new Image { Source = new CroppedBitmap(SharedAssets.AmbitIcon, new PixelRect(48, 48, 505, 505)), Width = height, Height = height },
+            BrandMark(height),
             new Image { Source = new CroppedBitmap(SharedAssets.AmbitText, new PixelRect(152, 54, 706, 192)), Width = height * 706 / 192, Height = height },
         },
     };

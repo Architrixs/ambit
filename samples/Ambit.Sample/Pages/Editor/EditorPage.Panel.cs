@@ -68,14 +68,22 @@ public sealed partial class EditorPage
 
         // Properties
         var propertiesCard = Ui.Card(BuildProperties(), 14);
-        propertiesCard.Margin = new Thickness(0, 16, 0, 0);
 
-        var grid = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
-        Grid.SetRow(propertiesCard, 1);
-        grid.Children.Add(layersCard);
-        grid.Children.Add(propertiesCard);
-        layersCard.MinHeight = 140;
-        return new Border { Padding = new Thickness(0, 0, 4, 4), Child = grid };
+        // Layers take what is left above the properties; when the window is short the properties scroll instead
+        // of pushing the layers (or the page) off screen.
+        const double layersMin = 170; // the header plus about three rows
+        var properties = Ui.Scroll(propertiesCard);
+        properties.Margin = new Thickness(0, 12, 0, 0);
+        var dock = new DockPanel();
+        DockPanel.SetDock(properties, Dock.Bottom);
+        layersCard.MinHeight = layersMin;
+        layersCard.Margin = new Thickness(0, 0, 4, 4);
+        dock.Children.Add(properties);
+        dock.Children.Add(layersCard);
+        // Layers get at least 45% of the panel (and three rows); the properties card scrolls in the rest.
+        dock.SizeChanged += (_, e) =>
+            properties.MaxHeight = Math.Max(120, e.NewSize.Height - Math.Max(layersMin, e.NewSize.Height * 0.45) - 16);
+        return dock;
     }
 
     // ── Layers ───────────────────────────────────────────────────────────────

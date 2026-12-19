@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Ambit.Sample.Pages;
 using Ambit.Sample.Pages.Editor;
@@ -11,109 +12,203 @@ using Avalonia.Media;
 namespace Ambit.Sample;
 
 /// <summary>
-/// The app shell: a compact left nav (logo, pages, version) and the active page.
-/// Works for both the desktop window and the browser single-view lifetime.
+/// The app shell: the nav (logo, pages, version) and the active page. Works for both the desktop window and the
+/// browser single-view lifetime. The nav follows the width: a full sidebar when wide, an icon rail at medium
+/// widths, and a top bar when narrow.
 /// </summary>
 public sealed class MainView : UserControl
 {
-    private static readonly (string Title, string Hint, Func<Control> Create)[] PageList =
+    private enum NavMode { Sidebar, Rail, TopBar }
+
+    private const double SidebarMinWidth = 1300;
+    private const double RailMinWidth = 1000;
+
+    private static readonly (string Title, string Short, string Hint, string Icon, Func<Control> Create)[] PageList =
     {
-        ("Editor", "Draw, edit, undo", () => new EditorPage()),
-        ("Cell grid", "Paint grid cells", () => new CellGridPage()),
-        ("Video & heatmap", "Overlay on live video", () => new VideoPlaybackPage()),
-        ("Benchmark", "Thousands of shapes", () => new PerformanceBenchmarkPage()),
+        ("Editor", "Editor", "Draw, edit, undo", "polygon", () => new EditorPage()),
+        ("Cell grid", "Cells", "Paint grid cells", "grid", () => new CellGridPage()),
+        ("Video & heatmap", "Video", "Overlay on live video", "play", () => new VideoPlaybackPage()),
+        ("Benchmark", "Bench", "Thousands of shapes", "zoom", () => new PerformanceBenchmarkPage()),
     };
 
     private readonly ContentControl _contentArea;
-    private readonly System.Collections.Generic.List<RadioButton> _navItems = new();
+    private readonly List<RadioButton> _navItems = new();
+    private readonly Border _navBorder;
+    private readonly Grid _root;
+    private NavMode? _mode;
 
     public MainView()
     {
         FontFamily = Tokens.Sans;
         Background = Tokens.PageBackground;
 
-        var logo = Ui.Brand(26);
-        logo.Margin = new Thickness(4, 4, 0, 0);
-
-        // Right/bottom margins leave room for the selected item's hard shadow.
-        var navigation = new StackPanel { Spacing = 8, Margin = new Thickness(0, 22, 4, 4) };
         for (var i = 0; i < PageList.Length; i++)
         {
             var index = i;
-            var page = PageList[i];
-            var item = new RadioButton
-            {
-                GroupName = "nav",
-                Content = new StackPanel
-                {
-                    Spacing = 1,
-                    Children =
-                    {
-                        new TextBlock { Text = page.Title, FontWeight = FontWeight.Bold, FontSize = Tokens.FontBody },
-                        new TextBlock { Text = page.Hint, FontWeight = FontWeight.Normal, FontSize = Tokens.FontTiny, Foreground = Tokens.Muted },
-                    },
-                },
-            };
+            var item = new RadioButton { GroupName = "nav" };
             item.Classes.Add("nav");
+            ToolTip.SetTip(item, PageList[i].Title);
             item.IsCheckedChanged += (_, _) => { if (item.IsChecked == true) ShowPage(index); };
             _navItems.Add(item);
-            navigation.Children.Add(item);
         }
 
-        var footer = new StackPanel
-        {
-            Spacing = 4,
-            Children =
-            {
-                Ui.Pill(new TextBlock
-                {
-                    Text = $"v{GetLibraryVersion()}",
-                    FontFamily = Tokens.Mono,
-                    FontSize = Tokens.FontTiny,
-                    FontWeight = FontWeight.Bold,
-                }, Tokens.Accent),
-                new TextBlock { Text = ".NET 10 · Avalonia 11", FontSize = Tokens.FontTiny, Foreground = Tokens.Muted, Margin = new Thickness(0, 4, 0, 0) },
-                new TextBlock
-                {
-                    Text = "github.com/Architrixs/ambit",
-                    FontSize = Tokens.FontTiny,
-                    FontWeight = FontWeight.SemiBold,
-                    Foreground = Tokens.Ink,
-                    TextDecorations = TextDecorations.Underline,
-                },
-            },
-        };
-        footer.Children[0].HorizontalAlignment = HorizontalAlignment.Left;
-
-        var sidebar = new DockPanel { Margin = new Thickness(16, 18, 14, 16) };
-        DockPanel.SetDock(logo, Dock.Top);
-        DockPanel.SetDock(footer, Dock.Bottom);
-        sidebar.Children.Add(logo);
-        sidebar.Children.Add(footer);
-        sidebar.Children.Add(navigation);
-
-        var sidebarBorder = new Border
-        {
-            Background = Tokens.Paper,
-            BorderBrush = Tokens.Ink,
-            BorderThickness = new Thickness(0, 0, 2, 0),
-            Child = sidebar,
-        };
-
+        _navBorder = new Border { Background = Tokens.Paper, BorderBrush = Tokens.Ink };
         _contentArea = new ContentControl
         {
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
+        _root = new Grid { Children = { _navBorder, _contentArea } };
+        Content = _root;
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("200,*") };
-        Grid.SetColumn(sidebarBorder, 0);
-        Grid.SetColumn(_contentArea, 1);
-        grid.Children.Add(sidebarBorder);
-        grid.Children.Add(_contentArea);
-        Content = grid;
+        ApplyMode(NavMode.Sidebar);
+        SizeChanged += (_, e) => ApplyMode(ModeFor(e.NewSize.Width));
 
         _navItems[Math.Clamp(App.StartPage, 0, PageList.Length - 1)].IsChecked = true;
+    }
+
+    private static NavMode ModeFor(double width) =>
+        width >= SidebarMinWidth ? NavMode.Sidebar : width >= RailMinWidth ? NavMode.Rail : NavMode.TopBar;
+
+    private void ApplyMode(NavMode mode)
+    {
+        if (_mode == mode) return;
+        _mode = mode;
+
+        // Detach the nav items from the previous layout before re-parenting them.
+        foreach (var item in _navItems)
+        {
+            if (item.Parent is Panel parent) parent.Children.Remove(item);
+        }
+
+        for (var i = 0; i < _navItems.Count; i++) _navItems[i].Content = NavContent(PageList[i], mode);
+
+        _root.ColumnDefinitions.Clear();
+        _root.RowDefinitions.Clear();
+        switch (mode)
+        {
+            case NavMode.Sidebar:
+                _root.ColumnDefinitions = new ColumnDefinitions("200,*");
+                _navBorder.BorderThickness = new Thickness(0, 0, 2, 0);
+                _navBorder.Child = Sidebar(full: true);
+                break;
+            case NavMode.Rail:
+                _root.ColumnDefinitions = new ColumnDefinitions("84,*");
+                _navBorder.BorderThickness = new Thickness(0, 0, 2, 0);
+                _navBorder.Child = Sidebar(full: false);
+                break;
+            default:
+                _root.RowDefinitions = new RowDefinitions("Auto,*");
+                _navBorder.BorderThickness = new Thickness(0, 0, 0, 2);
+                _navBorder.Child = TopBar();
+                break;
+        }
+
+        var horizontal = mode != NavMode.TopBar;
+        Grid.SetColumn(_contentArea, horizontal ? 1 : 0);
+        Grid.SetRow(_contentArea, horizontal ? 0 : 1);
+    }
+
+    private static Control NavContent((string Title, string Short, string Hint, string Icon, Func<Control> Create) page, NavMode mode) => mode switch
+    {
+        NavMode.Sidebar => new StackPanel
+        {
+            Spacing = 1,
+            Children =
+            {
+                new TextBlock { Text = page.Title, FontWeight = FontWeight.Bold, FontSize = Tokens.FontBody },
+                new TextBlock { Text = page.Hint, FontSize = Tokens.FontTiny, Foreground = Tokens.Muted },
+            },
+        },
+        NavMode.Rail => new StackPanel
+        {
+            Spacing = 3,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children =
+            {
+                new ContentControl { Content = Icons.Create(page.Icon, 20), HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = page.Short, FontWeight = FontWeight.Bold, FontSize = Tokens.FontTiny, HorizontalAlignment = HorizontalAlignment.Center },
+            },
+        },
+        _ => new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            Children =
+            {
+                Icons.Create(page.Icon, 16),
+                new TextBlock { Text = page.Short, FontWeight = FontWeight.Bold, FontSize = Tokens.FontSmall, VerticalAlignment = VerticalAlignment.Center },
+            },
+        },
+    };
+
+    private Control Sidebar(bool full)
+    {
+        Control logo = full ? Ui.Brand(26) : Ui.BrandMark(30);
+        logo.Margin = full ? new Thickness(4, 4, 0, 0) : new Thickness(0, 4, 0, 0);
+        logo.HorizontalAlignment = full ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+
+        // Right/bottom margins leave room for the selected item's hard shadow.
+        var navigation = new StackPanel { Spacing = 8, Margin = new Thickness(0, 22, 4, 4) };
+        foreach (var item in _navItems)
+        {
+            item.Padding = full ? new Thickness(10, 8) : new Thickness(2, 8);
+            item.HorizontalAlignment = HorizontalAlignment.Stretch;
+            navigation.Children.Add(item);
+        }
+
+        var version = Ui.Pill(new TextBlock
+        {
+            Text = $"v{GetLibraryVersion()}",
+            FontFamily = Tokens.Mono,
+            FontSize = Tokens.FontTiny,
+            FontWeight = FontWeight.Bold,
+        }, Tokens.Accent);
+        version.HorizontalAlignment = full ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+
+        var footer = new StackPanel { Spacing = 4, Children = { version } };
+        if (full)
+        {
+            footer.Children.Add(new TextBlock { Text = ".NET 10 · Avalonia 11", FontSize = Tokens.FontTiny, Foreground = Tokens.Muted, Margin = new Thickness(0, 4, 0, 0) });
+            footer.Children.Add(new TextBlock
+            {
+                Text = "github.com/Architrixs/ambit",
+                FontSize = Tokens.FontTiny,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = Tokens.Ink,
+                TextDecorations = TextDecorations.Underline,
+            });
+        }
+
+        var dock = new DockPanel { Margin = full ? new Thickness(16, 18, 14, 16) : new Thickness(10, 18, 8, 16) };
+        DockPanel.SetDock(logo, Dock.Top);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        dock.Children.Add(logo);
+        dock.Children.Add(footer);
+        // The nav scrolls when the window is short; the padding keeps the shadows inside the scroll area.
+        dock.Children.Add(Ui.Scroll(navigation));
+        return dock;
+    }
+
+    private Control TopBar()
+    {
+        var logo = Ui.Brand(22);
+        logo.VerticalAlignment = VerticalAlignment.Center;
+        logo.Margin = new Thickness(0, 0, 10, 0);
+
+        var navigation = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6, LineSpacing = 6, Margin = new Thickness(0, 0, 4, 4) };
+        foreach (var item in _navItems)
+        {
+            item.Padding = new Thickness(10, 6);
+            item.HorizontalAlignment = HorizontalAlignment.Left;
+            navigation.Children.Add(item);
+        }
+
+        var dock = new DockPanel { Margin = new Thickness(14, 10, 14, 8) };
+        DockPanel.SetDock(logo, Dock.Left);
+        dock.Children.Add(logo);
+        dock.Children.Add(navigation);
+        return dock;
     }
 
     private void ShowPage(int index)

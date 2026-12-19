@@ -58,7 +58,7 @@ public sealed partial class EditorPage : UserControl, IDisposable
         // Registering a tool for Circle puts it in DrawingTools.TypeIds, so it gets the next number key (9).
         _controller.DrawingTools.Register(new FactoryDrawingTool(circleFactory));
 
-        _editor = new RegionEditorControl(_controller, new RegionOverlayRenderer(renderRegistry))
+        _editor = new RegionEditorControl(_controller, SharedAssets.CreateRenderer(renderRegistry))
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,

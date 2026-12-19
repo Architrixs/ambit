@@ -25,7 +25,7 @@ public sealed class CellGridPage : UserControl
         };
 
         // Pan/zoom (wheel, right-drag) works alongside painting (left-drag), so Fit has something to undo.
-        _editor = new RegionEditorControl(_controller)
+        _editor = new RegionEditorControl(_controller, SharedAssets.CreateRenderer())
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,

@@ -11,6 +11,9 @@ public sealed class App : Application
     /// <summary>The page to open first (desktop: <c>--page N</c>, 0-based).</summary>
     public static int StartPage { get; set; }
 
+    /// <summary>A fixed window size in logical px (desktop: <c>--size WxH</c>), for checking small layouts.</summary>
+    public static global::Avalonia.Size? StartSize { get; set; }
+
     public override void Initialize()
     {
         // Fluent is a neutral base; NeoTheme reshapes and recolours it.

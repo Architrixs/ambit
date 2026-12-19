@@ -35,6 +35,17 @@ internal static class Program
             App.StartPage = page;
         }
 
+        // --size WxH opens the window at that logical size; handy for checking small layouts.
+        var sizeIndex = Array.IndexOf(args, "--size");
+        if (sizeIndex >= 0 && sizeIndex + 1 < args.Length)
+        {
+            var parts = args[sizeIndex + 1].Split('x', 'X');
+            if (parts.Length == 2 && double.TryParse(parts[0], out var w) && double.TryParse(parts[1], out var h))
+            {
+                App.StartSize = new Size(w, h);
+            }
+        }
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
