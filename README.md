@@ -6,6 +6,15 @@ Ambit is a .NET 10 library for drawing and editing shapes over images and video 
 
 **Docs & Demo:** https://architrixs.github.io/ambit/
 
+![The editor: shapes, a curved callout arrow and labels over a photo](https://architrixs.github.io/ambit/screenshots/editor.jpg)
+
+| | |
+|---|---|
+| ![Documents: highlights, a redaction and notes on a real PDF](https://architrixs.github.io/ambit/screenshots/documents.jpg) | ![Video: zones, a tripwire and a live heatmap over playing video](https://architrixs.github.io/ambit/screenshots/video.jpg) |
+| ![Cell grid: paintable cells over an image](https://architrixs.github.io/ambit/screenshots/cell-grid.jpg) | ![Benchmark: hundreds of shapes on one canvas](https://architrixs.github.io/ambit/screenshots/benchmark.jpg) |
+
+These are from the showcase app in `samples/`. The same app runs in the browser.
+
 ---
 
 ## Install

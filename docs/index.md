@@ -27,3 +27,17 @@ features:
   - title: Coordinate Mapping Correctness
     details: Seamless translation between normalized coordinate space and control pixel space, supporting pan, zoom, and aspect-fit.
 ---
+
+![The Ambit editor: shapes, labels and a curved callout over a photo](/screenshots/editor.jpg)
+
+<div class="shots">
+
+![Marking up a PDF](/screenshots/documents.jpg)
+![Zones and a heatmap over video](/screenshots/video.jpg)
+
+</div>
+
+<style>
+.shots p { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+</style>
+

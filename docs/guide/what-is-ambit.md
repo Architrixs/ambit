@@ -12,6 +12,14 @@ It started for marking regions on frames, but it works the same for photo markup
 
 It also does multi-select and groups, opt-in undo and redo, and GeoJSON import and export.
 
+![The editor in the showcase app](/screenshots/editor.jpg)
+
+![Marking up a PDF](/screenshots/documents.jpg)
+
+![Zones, a tripwire and a heatmap over video](/screenshots/video.jpg)
+
+All three are pages of the showcase app, which also runs in the browser as the [live demo](/demo/index.html){target="_blank"}.
+
 ## How it's built
 
 ```
