@@ -26,14 +26,12 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Install WASM workload
-        run: dotnet workload install wasm-tools
-
+      # Only the libraries are packed, so build just those; the samples need extra workloads.
       - name: Restore
-        run: dotnet restore
+        run: dotnet restore Ambit.Libs.slnf
 
       - name: Build
-        run: dotnet build --no-restore -c Release
+        run: dotnet build Ambit.Libs.slnf --no-restore -c Release
 
       - name: Test
         run: dotnet test Ambit.Libs.slnf --no-build -c Release

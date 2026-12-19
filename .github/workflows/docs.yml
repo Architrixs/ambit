@@ -27,8 +27,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # Installs the browser build tools for whichever SDK runs (wasm-tools on SDK 10, wasm-tools-net10 on SDK 11).
       - name: Install WASM Tools workload
-        run: dotnet workload install wasm-tools
+        run: dotnet workload restore samples/Ambit.Sample.Browser/Ambit.Sample.Browser.csproj
 
       - name: Publish WASM Demo
         run: dotnet publish samples/Ambit.Sample.Browser/Ambit.Sample.Browser.csproj -c Release -o release_wasm
