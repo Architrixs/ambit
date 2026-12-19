@@ -104,6 +104,9 @@ public sealed class RegionEditorControl : AmbitViewer, IDisposable
             ? wrap * Math.Abs(unit.X - origin.X)
             : Math.Max(Math.Abs(bottomRight.X - topLeft.X) + fontSize, 120d);
 
+        // Type in the note's own colours, so the editor looks like the note it replaces.
+        var background = new SolidColorBrush(Color.Parse(note?.BackgroundColorHex ?? "#E61E293B"));
+        var foreground = new SolidColorBrush(Color.Parse(note is not null && note.BackgroundColorHex is not null ? note.TextColorHex : "#FFFFFF"));
         var editor = new TextBox
         {
             Text = e.CurrentText,
@@ -116,10 +119,21 @@ public sealed class RegionEditorControl : AmbitViewer, IDisposable
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(Math.Min(topLeft.X, bottomRight.X) - 3d, Math.Min(topLeft.Y, bottomRight.Y) - 3d, 0d, 0d),
-            Background = new SolidColorBrush(Color.Parse("#E61E293B")),
-            Foreground = Brushes.White,
-            CaretBrush = Brushes.White,
+            Background = background,
+            Foreground = foreground,
+            CaretBrush = foreground,
+            BorderThickness = new Thickness(1),
+            BorderBrush = foreground,
         };
+        editor.Classes.Add("ambit-text-editor");
+        // Themes restyle a focused or hovered TextBox through these resources, which would win over the brushes above
+        // (Fluent turns the box light while typing, hiding light text). Pin them to the note's colours.
+        foreach (var key in new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused" })
+            editor.Resources[key] = background;
+        foreach (var key in new[] { "TextControlForeground", "TextControlForegroundPointerOver", "TextControlForegroundFocused" })
+            editor.Resources[key] = foreground;
+        foreach (var key in new[] { "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "TextControlBorderBrushFocused" })
+            editor.Resources[key] = foreground;
         // Tunnel so Enter and Esc are ours before the TextBox consumes them; the editor's shortcuts never see these keys.
         editor.AddHandler(KeyDownEvent, OnTextEditorKeyDown, RoutingStrategies.Tunnel);
         editor.LostFocus += OnTextEditorLostFocus;

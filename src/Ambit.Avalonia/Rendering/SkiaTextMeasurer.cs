@@ -16,6 +16,23 @@ public sealed class SkiaTextMeasurer : ITextMeasurer, IDisposable
     private readonly Dictionary<(string Text, double MaxWidthEm), TextLayout> _cache = [];
     private readonly SKPaint _paint = new() { IsAntialias = true, TextSize = ReferenceSize };
 
+    /// <summary>
+    /// Gets or sets the typeface text is measured with, or <see langword="null"/> for Skia's default. Keep it the same
+    /// as the renderer's (<see cref="RegionOverlayRenderer.Typeface"/> sets both). The caller keeps ownership.
+    /// </summary>
+    public SKTypeface? Typeface
+    {
+        get => _paint.Typeface;
+        set
+        {
+            lock (_gate)
+            {
+                _paint.Typeface = value;
+                _cache.Clear();
+            }
+        }
+    }
+
     /// <summary>The line height in em units; the renderer uses the same value.</summary>
     public const double LineHeightEm = EstimatingTextMeasurer.LineHeightEm;
 

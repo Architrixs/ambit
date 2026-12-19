@@ -58,6 +58,7 @@ public sealed class RegionOverlayRenderer : IDisposable
 
     private readonly RegionRenderRegistry _registry;
     private readonly SkiaRenderResources _resources;
+    private SKTypeface? _typeface;
     private readonly HeatmapRenderer _heatmapRenderer;
     private readonly RegionLayerCache _layerCache = new();
     private readonly object _gate = new();
@@ -106,6 +107,26 @@ public sealed class RegionOverlayRenderer : IDisposable
     /// Gets or sets the measurer handed to text regions before they are drawn. Defaults to a <see cref="SkiaTextMeasurer"/>.
     /// </summary>
     public ITextMeasurer TextMeasurer { get; set; } = new SkiaTextMeasurer();
+
+    /// <summary>
+    /// Gets or sets the typeface for labels and text notes, or <see langword="null"/> (the default) for Skia's default
+    /// font. Set it when the platform has no usable system fonts, like the browser, or to match your app's font:
+    /// <c>SKTypeface.FromStream(AssetLoader.Open(fontUri))</c>. It also applies to <see cref="TextMeasurer"/> when that
+    /// is a <see cref="SkiaTextMeasurer"/>. Set it before the renderer is handed to a control so notes are measured with
+    /// it from the start. The caller keeps ownership of the typeface.
+    /// </summary>
+    public SKTypeface? Typeface
+    {
+        get => _typeface;
+        set
+        {
+            if (ReferenceEquals(_typeface, value)) return;
+            _typeface = value;
+            _resources.SetTypeface(value);
+            if (TextMeasurer is SkiaTextMeasurer measurer) measurer.Typeface = value;
+            InvalidateLayerCache();
+        }
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether regions that are not changing are kept as recorded layers and replayed

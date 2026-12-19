@@ -255,6 +255,19 @@ public sealed class SkiaRenderResources : IDisposable
         return metrics;
     }
 
+    /// <summary>
+    /// Sets the typeface used for labels and notes, or <see langword="null"/> for Skia's default, and drops the
+    /// text cache. The caller keeps ownership of the typeface.
+    /// </summary>
+    /// <param name="typeface">The typeface.</param>
+    internal void SetTypeface(SKTypeface? typeface)
+    {
+        TextPaint.Typeface = typeface;
+        _measurePaint.Typeface = typeface;
+        TextFont.Typeface = typeface;
+        ClearTextCache();
+    }
+
     /// <summary>Disposes every cached text blob and empties the text cache.</summary>
     internal void ClearTextCache()
     {
