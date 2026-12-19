@@ -59,6 +59,7 @@ public sealed class RegionOverlayRenderer : IDisposable
     private readonly RegionRenderRegistry _registry;
     private readonly SkiaRenderResources _resources;
     private SKTypeface? _typeface;
+    private bool _drewBlendedRegion;
     private readonly HeatmapRenderer _heatmapRenderer;
     private readonly RegionLayerCache _layerCache = new();
     private readonly object _gate = new();
@@ -360,12 +361,15 @@ public sealed class RegionOverlayRenderer : IDisposable
             if (entry is not null) continue;
 
             var recording = _layerCache.BeginRecording(cull.IsEmpty ? imageRect : cull);
+            _drewBlendedRegion = false;
             for (var index = start; index < start + length; index++)
             {
                 if (_visible[index]) DrawRegion(recording, _refs[index], state, transform, zoom, cull, culling);
             }
 
-            _segments[segmentIndex] = (start, length, _layerCache.EndRecording(start, length, _refs, _revisions, _visible));
+            var recorded = _layerCache.EndRecording(start, length, _refs, _revisions, _visible);
+            recorded.Blends = _drewBlendedRegion;
+            _segments[segmentIndex] = (start, length, recorded);
         }
 
         _layerCache.UpdateRasterCopies(RasterizeStableLayers, canvas.TotalMatrix, cull);
@@ -455,7 +459,27 @@ public sealed class RegionOverlayRenderer : IDisposable
         }
 
         var context = new RegionRenderContext(canvas, style, state, transform, _resources);
+        var blended = style.BlendMode != RegionBlendMode.Normal;
+        if (blended)
+        {
+            // The shape is drawn into its own layer, which is then blended onto the canvas in one go, so a fill and
+            // stroke that overlap don't blend with each other. Labels and decorations stay outside it.
+            _drewBlendedRegion = true;
+            var paint = _resources.ConfigureBlendLayerPaint(style.BlendMode);
+            if (RenderingUtilities.TryGetControlBounds(region, transform, out var bounds))
+            {
+                var slack = (float)((2d * style.StrokeThickness) + (3d * style.PointRadiusPixels) + style.PointRingThickness + style.ArrowHeadSizePixels + 6d);
+                bounds.Inflate(slack, slack);
+                canvas.SaveLayer(bounds, paint);
+            }
+            else
+            {
+                canvas.SaveLayer(paint);
+            }
+        }
+
         _registry.GetRegionRenderer(region.TypeId).Render(region, in context);
+        if (blended) canvas.Restore();
 
         for (var decorationIndex = 0; decorationIndex < region.Decorations.Count; decorationIndex++)
         {

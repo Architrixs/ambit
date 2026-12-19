@@ -61,6 +61,12 @@ internal sealed class RegionLayerEntry : IDisposable
     /// <summary>Gets each region's visibility at recording time.</summary>
     public bool[] Visible { get; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the run blends with what is under it. Such a run is never copied to a
+    /// bitmap: the copy is drawn over transparency, which would lose the blend.
+    /// </summary>
+    public bool Blends { get; set; }
+
     /// <summary>Gets or sets how many frames reused the entry after it was recorded.</summary>
     public int Hits { get; set; }
 
@@ -218,7 +224,7 @@ internal sealed class RegionLayerCache : IDisposable
         {
             foreach (var entry in _next)
             {
-                if (entry.Hits < 1) continue;
+                if (entry.Hits < 1 || entry.Blends) continue;
                 if (first is null || entry.Count > first.Count)
                 {
                     second = first;

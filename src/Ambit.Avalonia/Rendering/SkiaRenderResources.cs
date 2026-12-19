@@ -11,6 +11,7 @@ public sealed class SkiaRenderResources : IDisposable
     private readonly Dictionary<string, SKPathEffect?> _pathEffectCache = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Text, float Size), TextCacheEntry> _textCache = [];
     private readonly SKPaint _measurePaint = new() { IsAntialias = true };
+    private readonly SKPaint _blendLayerPaint = new();
 
     /// <summary>The most text entries kept before the cache is emptied; bounds memory when many sizes go by during a zoom.</summary>
     internal const int MaxTextCacheEntries = 2048;
@@ -256,6 +257,21 @@ public sealed class SkiaRenderResources : IDisposable
     }
 
     /// <summary>
+    /// Configures the reusable paint a blended region's layer is composited with.
+    /// </summary>
+    /// <param name="mode">The blend mode.</param>
+    /// <returns>The configured paint.</returns>
+    internal SKPaint ConfigureBlendLayerPaint(RegionBlendMode mode)
+    {
+        _blendLayerPaint.BlendMode = mode switch
+        {
+            RegionBlendMode.Multiply => SKBlendMode.Multiply,
+            _ => SKBlendMode.SrcOver,
+        };
+        return _blendLayerPaint;
+    }
+
+    /// <summary>
     /// Sets the typeface used for labels and notes, or <see langword="null"/> for Skia's default, and drops the
     /// text cache. The caller keeps ownership of the typeface.
     /// </summary>
@@ -284,6 +300,7 @@ public sealed class SkiaRenderResources : IDisposable
     {
         ClearTextCache();
         TextFont.Dispose();
+        _blendLayerPaint.Dispose();
         _measurePaint.Dispose();
         StrokePaint.Dispose();
         FillPaint.Dispose();

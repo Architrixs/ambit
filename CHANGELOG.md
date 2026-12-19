@@ -13,6 +13,7 @@
 - Opt-in undo and redo with `RegionHistory`.
 - GeoJSON import and export.
 - `AmbitJsonContext`, source-generated JSON for the DTOs, so saving works in trimmed, AOT and browser builds.
+- `RegionStyle.BlendMode`: `Multiply` works like a highlighter, so text under a fill stays readable.
 - `RegionOverlayRenderer.Typeface` for labels and notes, needed in the browser where there are no system fonts.
 - `RegionBase` so a custom shape only writes its geometry.
 - API reference generated from the XML docs.

@@ -77,6 +77,12 @@ public sealed class RegionStyle
     public ArrowHeadStyle ArrowHeadStyle { get; init; } = ArrowHeadStyle.Open;
 
     /// <summary>
+    /// Gets or initializes how the shape mixes with what is drawn under it. <see cref="RegionBlendMode.Multiply"/>
+    /// works like a highlighter: dark text under a yellow fill stays dark. Labels are always drawn normally.
+    /// </summary>
+    public RegionBlendMode BlendMode { get; init; } = RegionBlendMode.Normal;
+
+    /// <summary>
     /// Gets or initializes the length of each arrowhead stroke in control pixels; it does not scale with zoom.
     /// </summary>
     public double ArrowHeadSizePixels { get; init; } = 12.0;
@@ -108,7 +114,8 @@ public sealed class RegionStyle
         double? pointRingThickness = null,
         ArrowHeadStyle? arrowHeadStyle = null,
         double? arrowHeadSizePixels = null,
-        double? arrowHeadAngleDegrees = null)
+        double? arrowHeadAngleDegrees = null,
+        RegionBlendMode? blendMode = null)
     {
         return new RegionStyle
         {
@@ -126,6 +133,7 @@ public sealed class RegionStyle
             ArrowHeadStyle = arrowHeadStyle ?? ArrowHeadStyle,
             ArrowHeadSizePixels = arrowHeadSizePixels ?? ArrowHeadSizePixels,
             ArrowHeadAngleDegrees = arrowHeadAngleDegrees ?? ArrowHeadAngleDegrees,
+            BlendMode = blendMode ?? BlendMode,
         };
     }
 }
@@ -161,4 +169,19 @@ public enum ArrowHeadStyle
 
     /// <summary>A filled triangle.</summary>
     Filled,
+}
+
+/// <summary>
+/// Describes how a region's pixels mix with what is drawn under it.
+/// </summary>
+public enum RegionBlendMode
+{
+    /// <summary>Drawn on top, covering what is under it by the colour's opacity.</summary>
+    Normal,
+
+    /// <summary>
+    /// Multiplied with what is under it, so it only ever darkens: a yellow fill tints white paper and leaves black
+    /// text black, like a highlighter pen.
+    /// </summary>
+    Multiply,
 }
