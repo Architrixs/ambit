@@ -55,11 +55,12 @@ public static class Tokens
     public static readonly CornerRadius CardRadius = new(6);
     public static readonly CornerRadius ControlRadius = new(4);
 
-    public static readonly BoxShadows ShadowCard = BoxShadows.Parse("4 4 0 0 #111111");
-    public static readonly BoxShadows ShadowControl = BoxShadows.Parse("3 3 0 0 #111111");
-    public static readonly BoxShadows ShadowHover = BoxShadows.Parse("4 4 0 0 #111111");
-    public static readonly BoxShadows ShadowSmall = BoxShadows.Parse("2 2 0 0 #111111");
-    public static readonly BoxShadows ShadowNone = default;
+    /// <summary>Hard shadow offsets in DIPs, drawn by <see cref="NeoBorder"/>.</summary>
+    public const double ShadowCard = 4;
+    public const double ShadowControl = 3;
+    public const double ShadowHover = 4;
+    public const double ShadowSmall = 2;
+    public const double ShadowNone = 0;
 
     // ── Type ─────────────────────────────────────────────────────────────────
     /// <summary>Inter, embedded by Avalonia.Fonts.Inter (registered with WithInterFont()).</summary>

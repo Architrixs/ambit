@@ -4,6 +4,7 @@ using Ambit.Avalonia.Controls;
 using Ambit.Avalonia.Heatmaps;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -29,8 +30,9 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
 
     private readonly Slider _intensitySlider;
     private readonly Slider _opacitySlider;
-    private readonly CheckBox _cellPaintCheckbox;
-    private readonly TextBlock _statusText;
+    private readonly ToggleButton _cellPaintToggle;
+    private readonly TextBlock _shapesValue = new();
+    private readonly TextBlock _cellsValue = new();
     private Control? _tempFallbackImage;
     private Control? _tempFallbackOverlay;
     private double _heatmapPhase;
@@ -63,54 +65,27 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
             new LineRegion     (new NormalizedPoint(0.15, 0.65), new NormalizedPoint(0.85, 0.65), tripwireStyle, label: "ANPR Speed Limit Gate"),
         });
 
-        // 2. Left controls panel
-        var controlsPanel = new StackPanel { Spacing = 8 };
+        // 2. Toolbar: tools, cell painting and view actions.
+        const string toolGroup = "video-tools";
+        var selectMode = Ui.ToolButton("select", "Select and edit", toolGroup);
+        var rectMode   = Ui.ToolButton("rectangle", "Draw a zone", toolGroup);
+        var lineMode   = Ui.ToolButton("line", "Draw a tripwire line", toolGroup);
+        selectMode.IsChecked = true;
 
-        controlsPanel.Spacing = 10;
-        controlsPanel.Children.Add(Ui.PageHeader("Video", "Video & heatmap", "Shapes, cells and a live heatmap over playing video."));
+        _cellPaintToggle = Ui.ToggleIcon("grid", "Paint cells: drag over the video to paint or erase grid cells");
 
-        controlsPanel.Children.Add(new TextBlock
+        void PickTool(string? typeId)
         {
-            Text = "Live video feed overlay with pan/zoom:\n\n" +
-                   "• Scroll to zoom, right-drag background to pan.\n" +
-                   "• Toggle cell painting and drag on canvas to paint cells.",
-            TextWrapping = TextWrapping.Wrap,
-            Foreground   = Tokens.Muted,
-            FontSize     = 13,
-        });
+            _controller.ActiveDrawTypeId = typeId;
+            if (typeId is not null) _cellPaintToggle.IsChecked = false;
+        }
+        selectMode.IsCheckedChanged += (_, _) => { if (selectMode.IsChecked == true) PickTool(null); };
+        rectMode  .IsCheckedChanged += (_, _) => { if (rectMode  .IsChecked == true) PickTool(RectangleRegion.RectangleTypeId); };
+        lineMode  .IsCheckedChanged += (_, _) => { if (lineMode  .IsChecked == true) PickTool(LineRegion.LineTypeId); };
 
-        // Draw Modes
-        controlsPanel.Children.Add(new TextBlock
+        _cellPaintToggle.IsCheckedChanged += (_, _) =>
         {
-            Text       = "Draw Mode:",
-            FontSize   = 13,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = Tokens.Muted,
-            Margin     = new Thickness(0, 8, 0, 0),
-        });
-
-        var selectMode = new RadioButton { Content = "Select / Edit Mode", IsChecked = true };
-        var rectMode   = new RadioButton { Content = "Draw Rectangle" };
-        var lineMode   = new RadioButton { Content = "Draw Tripwire Line" };
-
-        selectMode.IsCheckedChanged += (_, _) => { if (selectMode.IsChecked == true) _controller.ActiveDrawTypeId = null; };
-        rectMode  .IsCheckedChanged += (_, _) => { if (rectMode  .IsChecked == true) _controller.ActiveDrawTypeId = RectangleRegion.RectangleTypeId; };
-        lineMode  .IsCheckedChanged += (_, _) => { if (lineMode  .IsChecked == true) _controller.ActiveDrawTypeId = LineRegion.LineTypeId; };
-
-        controlsPanel.Children.Add(selectMode);
-        controlsPanel.Children.Add(rectMode);
-        controlsPanel.Children.Add(lineMode);
-
-        // Cell Grid Paint toggle
-        _cellPaintCheckbox = new CheckBox
-        {
-            Content = "Enable Cell Painting",
-            IsChecked = false,
-            Margin = new Thickness(0, 8, 0, 0),
-        };
-        _cellPaintCheckbox.IsCheckedChanged += (s, e) =>
-        {
-            if (_cellPaintCheckbox.IsChecked == true)
+            if (_cellPaintToggle.IsChecked == true)
             {
                 _controller.CellGrid = _cellGrid;
                 _controller.IsCellPaintMode = true;
@@ -122,65 +97,44 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
                 _controller.IsCellPaintMode = false;
             }
         };
-        controlsPanel.Children.Add(_cellPaintCheckbox);
 
-        _statusText = new TextBlock
-        {
-            Text = "Selected cells: 0",
-            FontSize = 12,
-            Foreground = Tokens.Muted,
-        };
-        _controller.CellsChanged += (s, e) =>
-        {
-            _statusText.Text = $"Selected cells: {_controller.SelectedCells.Count}";
-        };
-        controlsPanel.Children.Add(_statusText);
-
-        // Heatmap Controls
-        controlsPanel.Children.Add(Ui.Rule());
-        controlsPanel.Children.Add(new TextBlock
-        {
-            Text       = "Heatmap Analytics Overlay:",
-            FontSize   = 13,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = Tokens.Muted,
-        });
-
-        controlsPanel.Children.Add(new TextBlock { Text = "Center Intensity:", FontSize = 11, Foreground = Tokens.Muted });
-        _intensitySlider = new Slider { Minimum = 0, Maximum = 255, Value = 180 };
-        _intensitySlider.ValueChanged += (s, e) => UpdateHeatmap();
-        controlsPanel.Children.Add(_intensitySlider);
-
-        controlsPanel.Children.Add(new TextBlock { Text = "Overall Opacity:", FontSize = 11, Foreground = Tokens.Muted });
-        _opacitySlider = new Slider { Minimum = 0, Maximum = 1, Value = 0.65 };
-        _opacitySlider.ValueChanged += (s, e) => UpdateHeatmap();
-        controlsPanel.Children.Add(_opacitySlider);
-
-        // Fit & Clear Actions
-        var fitButton = new Button
-        {
-            Content             = "Fit to Canvas",
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin              = new Thickness(0, 12, 0, 0),
-        };
-        fitButton.Click += (_, _) => _editor.FitToCanvas();
-        controlsPanel.Children.Add(fitButton);
-
-        var clearButton = new Button
-        {
-            Content             = "Clear Zones & Cells",
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
-        clearButton.Click += (_, _) =>
+        var clearButton = Ui.IconButton("clear", "Clear zones and cells", () =>
         {
             _controller.SetRegions(Array.Empty<IEditableRegion>());
             _controller.SelectedCells.Clear();
             _controller.CancelActiveOperation();
-            _statusText.Text = "Selected cells: 0";
-        };
-        controlsPanel.Children.Add(clearButton);
+            UpdateStats();
+        });
+        clearButton.Classes.Add("danger");
 
-        var card = Ui.Scroll(controlsPanel);
+        var toolbar = Ui.Toolbar(
+            selectMode, rectMode, lineMode,
+            Ui.VRule(),
+            _cellPaintToggle,
+            Ui.VRule(),
+            Ui.IconButton("fit", "Fit video to the canvas", () => _editor.FitToCanvas()),
+            clearButton);
+
+        // Right panel: what this shows, the heatmap controls and live counts.
+        _intensitySlider = new Slider { Minimum = 0, Maximum = 255, Value = 180 };
+        _intensitySlider.ValueChanged += (_, _) => UpdateHeatmap();
+        _opacitySlider = new Slider { Minimum = 0, Maximum = 1, Value = 0.65 };
+        _opacitySlider.ValueChanged += (_, _) => UpdateHeatmap();
+
+        var panel = Ui.PanelCards(
+            Ui.InfoCard("Live overlay",
+                "Zones, a tripwire and painted cells sit over playing video and follow it through pan and zoom. " +
+                "Wheel zooms, right-drag pans."),
+            Ui.SectionCard("Heatmap",
+                Ui.SliderField("Intensity", _intensitySlider, v => $"{v:0}"),
+                Ui.SliderField("Opacity", _opacitySlider, v => $"{v:P0}")),
+            Ui.SectionCard("Overlay",
+                Ui.StatRow("Shapes", _shapesValue),
+                Ui.StatRow("Painted cells", _cellsValue)));
+
+        _controller.RegionsChanged += (_, _) => UpdateStats();
+        _controller.CellsChanged += (_, _) => UpdateStats();
+        UpdateStats();
 
         // 3. Right canvas: video layer + editor overlay
         _canvasContainer = new Grid
@@ -301,7 +255,7 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
         var rightBorder = Ui.CanvasFrame(_canvasContainer);
 #endif
         Background = Tokens.PageBackground;
-        Content = Ui.SidePanelLayout(card, rightBorder, 260);
+        Content = Ui.PageShell("Video & heatmap", "Shapes, cells and a live heatmap over playing video.", toolbar, rightBorder, panel);
 
         this.Unloaded += (_, _) => Dispose();
 
@@ -310,6 +264,12 @@ public sealed class VideoPlaybackPage : UserControl, IDisposable
         _heatmapTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         _heatmapTimer.Tick += (_, _) => { _heatmapPhase += 0.25; UpdateHeatmap(); };
         _heatmapTimer.Start();
+    }
+
+    private void UpdateStats()
+    {
+        _shapesValue.Text = _controller.Regions.Count.ToString("N0");
+        _cellsValue.Text = _controller.SelectedCells.Count.ToString("N0");
     }
 
     private void UpdateHeatmap()

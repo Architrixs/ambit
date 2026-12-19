@@ -25,28 +25,25 @@ public sealed class MainView : UserControl
     };
 
     private readonly ContentControl _contentArea;
-    private readonly ListBox _navigation;
+    private readonly System.Collections.Generic.List<RadioButton> _navItems = new();
 
     public MainView()
     {
         FontFamily = Tokens.Sans;
         Background = Tokens.PageBackground;
 
-        var logo = new Image
-        {
-            Source = SharedAssets.AmbitLogo,
-            Stretch = Stretch.Uniform,
-            Height = 34,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(-6, 0, 0, 0),
-        };
+        var logo = Ui.Brand(26);
+        logo.Margin = new Thickness(4, 4, 0, 0);
 
-        _navigation = new ListBox { Margin = new Thickness(0, 8, 0, 0) };
-        _navigation.Classes.Add("nav");
-        foreach (var page in PageList)
+        // Right/bottom margins leave room for the selected item's hard shadow.
+        var navigation = new StackPanel { Spacing = 8, Margin = new Thickness(0, 22, 4, 4) };
+        for (var i = 0; i < PageList.Length; i++)
         {
-            _navigation.Items.Add(new ListBoxItem
+            var index = i;
+            var page = PageList[i];
+            var item = new RadioButton
             {
+                GroupName = "nav",
                 Content = new StackPanel
                 {
                     Spacing = 1,
@@ -56,9 +53,12 @@ public sealed class MainView : UserControl
                         new TextBlock { Text = page.Hint, FontWeight = FontWeight.Normal, FontSize = Tokens.FontTiny, Foreground = Tokens.Muted },
                     },
                 },
-            });
+            };
+            item.Classes.Add("nav");
+            item.IsCheckedChanged += (_, _) => { if (item.IsChecked == true) ShowPage(index); };
+            _navItems.Add(item);
+            navigation.Children.Add(item);
         }
-        _navigation.SelectionChanged += (_, _) => ShowPage(_navigation.SelectedIndex);
 
         var footer = new StackPanel
         {
@@ -85,12 +85,12 @@ public sealed class MainView : UserControl
         };
         footer.Children[0].HorizontalAlignment = HorizontalAlignment.Left;
 
-        var sidebar = new DockPanel { Margin = new Thickness(16, 18, 12, 16) };
+        var sidebar = new DockPanel { Margin = new Thickness(16, 18, 14, 16) };
         DockPanel.SetDock(logo, Dock.Top);
         DockPanel.SetDock(footer, Dock.Bottom);
         sidebar.Children.Add(logo);
         sidebar.Children.Add(footer);
-        sidebar.Children.Add(_navigation);
+        sidebar.Children.Add(navigation);
 
         var sidebarBorder = new Border
         {
@@ -113,7 +113,7 @@ public sealed class MainView : UserControl
         grid.Children.Add(_contentArea);
         Content = grid;
 
-        _navigation.SelectedIndex = Math.Clamp(App.StartPage, 0, PageList.Length - 1);
+        _navItems[Math.Clamp(App.StartPage, 0, PageList.Length - 1)].IsChecked = true;
     }
 
     private void ShowPage(int index)

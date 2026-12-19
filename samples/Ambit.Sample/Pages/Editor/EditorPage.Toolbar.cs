@@ -38,11 +38,11 @@ public sealed partial class EditorPage
 
     private Control BuildToolbar()
     {
-        var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var items = new List<Control>();
 
         _selectTool = CreateToolButton(null, "V");
         _selectTool.IsChecked = true;
-        tools.Children.Add(_selectTool);
+        items.Add(_selectTool);
 
         // Read the order from the controller: it is also the order of the number-key shortcuts.
         var typeIds = _controller.DrawingTools.TypeIds;
@@ -51,7 +51,7 @@ public sealed partial class EditorPage
             var key = i < 9 ? (i + 1).ToString() : null;
             var button = CreateToolButton(typeIds[i], key);
             _toolButtons[typeIds[i]] = button;
-            tools.Children.Add(button);
+            items.Add(button);
         }
 
         _undoButton = Ui.IconButton("undo", "Undo  (Ctrl+Z)", () => _history.Undo());
@@ -62,51 +62,14 @@ public sealed partial class EditorPage
         delete.Classes.Add("danger");
         var fit = Ui.IconButton("fit", "Fit image to the canvas", () => _editor.FitToCanvas());
 
-        var actions = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            Children = { _undoButton, _redoButton, Ui.VRule(), group, ungroup, delete, Ui.VRule(), fit, BuildFileButton() },
-        };
-
-        var wrap = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 10, LineSpacing = 10 };
-        wrap.Children.Add(tools);
-        wrap.Children.Add(Ui.VRule());
-        wrap.Children.Add(actions);
-        foreach (var child in wrap.Children) child.VerticalAlignment = VerticalAlignment.Center;
-
-        // Bottom/right padding leaves room for the buttons' hard shadows.
-        return new Border { Padding = new Thickness(0, 0, 4, 4), Child = wrap };
+        // Flat list so a narrow window wraps button by button rather than in two big blocks.
+        items.AddRange(new Control[] { Ui.VRule(), _undoButton, _redoButton, Ui.VRule(), group, ungroup, delete, Ui.VRule(), fit, BuildFileButton() });
+        return Ui.Toolbar(items.ToArray());
     }
 
     private RadioButton CreateToolButton(string? typeId, string? shortcut)
     {
-        var face = new Grid();
-        face.Children.Add(new ContentControl
-        {
-            Content = Icons.Create(IconFor(typeId)),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        });
-        if (shortcut is not null)
-        {
-            face.Children.Add(new TextBlock
-            {
-                Text = shortcut,
-                FontFamily = Tokens.Mono,
-                FontSize = Tokens.FontTiny,
-                FontWeight = FontWeight.Bold,
-                Foreground = Tokens.Ink,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 3, 0),
-                LineHeight = 12,
-            });
-        }
-
-        var button = new RadioButton { GroupName = GroupName, Content = face };
-        button.Classes.Add("tool");
-        ToolTip.SetTip(button, shortcut is null ? ToolName(typeId) : $"{ToolName(typeId)}  ({shortcut})");
+        var button = Ui.ToolButton(IconFor(typeId), ToolName(typeId), GroupName, shortcut);
         button.IsCheckedChanged += (_, _) =>
         {
             if (_syncingTools || button.IsChecked != true) return;

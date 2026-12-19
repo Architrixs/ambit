@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -29,6 +30,7 @@ public sealed class NeoTheme : Styles
         AddChunky<Button>();
         AddChunky<ToggleButton>();
         AddToolButtons();
+        AddSegments();
         AddVariants();
         AddNavItems();
         AddFormControls();
@@ -207,7 +209,7 @@ public sealed class NeoTheme : Styles
             };
             presenter.RegisterInNameScope(scope);
 
-            var border = new Border
+            var border = new NeoBorder
             {
                 Name = "PART_Border",
                 Child = presenter,
@@ -226,6 +228,7 @@ public sealed class NeoTheme : Styles
         {
             Setters =
             {
+                new Setter(Visual.ClipToBoundsProperty, false),
                 new Setter(TemplatedControl.TemplateProperty, ChunkyTemplate<T>()),
                 new Setter(TemplatedControl.BackgroundProperty, Tokens.Surface),
                 new Setter(TemplatedControl.ForegroundProperty, Tokens.Ink),
@@ -245,27 +248,41 @@ public sealed class NeoTheme : Styles
         {
             Setters = { new Setter(TemplatedControl.BackgroundProperty, Tokens.Accent) },
         });
+
+        // Fluent paints the presenter itself on hover/press/checked (that is where the blue "checked" fill came
+        // from). Our Border carries the state, so keep the presenter clear and in the control's ink.
+        foreach (var state in new[] { ":pointerover", ":pressed", ":checked", ":disabled" })
+        {
+            Add(new Style(x => x.OfType<T>().Class(state).Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+            {
+                Setters =
+                {
+                    new Setter(ContentPresenter.BackgroundProperty, Brushes.Transparent),
+                    new Setter(ContentPresenter.ForegroundProperty, new TemplateBinding(TemplatedControl.ForegroundProperty)),
+                },
+            });
+        }
     }
 
     private void AddShadowStates(System.Func<Selector?, Selector> owner)
     {
-        Add(new Style(x => owner(x).Template().OfType<Border>().Name("PART_Border"))
+        Add(new Style(x => owner(x).Template().OfType<NeoBorder>().Name("PART_Border"))
         {
             Setters =
             {
-                new Setter(Border.BoxShadowProperty, Tokens.ShadowControl),
+                new Setter(NeoBorder.ShadowProperty, Tokens.ShadowControl),
                 new Setter(Visual.RenderTransformProperty, NoOffset),
             },
         });
-        Add(new Style(x => owner(x).Class(":pointerover").Template().OfType<Border>().Name("PART_Border"))
+        Add(new Style(x => owner(x).Class(":pointerover").Template().OfType<NeoBorder>().Name("PART_Border"))
         {
-            Setters = { new Setter(Border.BoxShadowProperty, Tokens.ShadowHover) },
+            Setters = { new Setter(NeoBorder.ShadowProperty, Tokens.ShadowHover) },
         });
-        Add(new Style(x => owner(x).Class(":pressed").Template().OfType<Border>().Name("PART_Border"))
+        Add(new Style(x => owner(x).Class(":pressed").Template().OfType<NeoBorder>().Name("PART_Border"))
         {
             Setters =
             {
-                new Setter(Border.BoxShadowProperty, Tokens.ShadowNone),
+                new Setter(NeoBorder.ShadowProperty, Tokens.ShadowNone),
                 new Setter(Visual.RenderTransformProperty, PressOffset),
             },
         });
@@ -277,9 +294,9 @@ public sealed class NeoTheme : Styles
                 new Setter(TemplatedControl.BorderBrushProperty, Tokens.Disabled),
             },
         });
-        Add(new Style(x => owner(x).Class(":disabled").Template().OfType<Border>().Name("PART_Border"))
+        Add(new Style(x => owner(x).Class(":disabled").Template().OfType<NeoBorder>().Name("PART_Border"))
         {
-            Setters = { new Setter(Border.BoxShadowProperty, Tokens.ShadowNone) },
+            Setters = { new Setter(NeoBorder.ShadowProperty, Tokens.ShadowNone) },
         });
     }
 
@@ -290,6 +307,7 @@ public sealed class NeoTheme : Styles
         {
             Setters =
             {
+                new Setter(Visual.ClipToBoundsProperty, false),
                 new Setter(TemplatedControl.TemplateProperty, ChunkyTemplate<RadioButton>()),
                 new Setter(TemplatedControl.BackgroundProperty, Tokens.Surface),
                 new Setter(TemplatedControl.ForegroundProperty, Tokens.Ink),
@@ -311,6 +329,38 @@ public sealed class NeoTheme : Styles
         });
     }
 
+    private void AddSegments()
+    {
+        // RadioButton.segment: one cell of an equal-width segmented group (see Ui.Segmented). Stretches to its cell.
+        Add(new Style(x => x.OfType<RadioButton>().Class("segment"))
+        {
+            Setters =
+            {
+                new Setter(Visual.ClipToBoundsProperty, false),
+                new Setter(TemplatedControl.TemplateProperty, ChunkyTemplate<RadioButton>()),
+                new Setter(TemplatedControl.BackgroundProperty, Tokens.Surface),
+                new Setter(TemplatedControl.ForegroundProperty, Tokens.Ink),
+                new Setter(TemplatedControl.BorderBrushProperty, Tokens.Ink),
+                new Setter(TemplatedControl.BorderThicknessProperty, Tokens.Border),
+                new Setter(TemplatedControl.CornerRadiusProperty, Tokens.ControlRadius),
+                new Setter(TemplatedControl.PaddingProperty, new Thickness(4, 0)),
+                new Setter(TemplatedControl.FontSizeProperty, Tokens.FontSmall),
+                new Setter(TemplatedControl.FontWeightProperty, FontWeight.SemiBold),
+                new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Center),
+                new Setter(ContentControl.VerticalContentAlignmentProperty, VerticalAlignment.Center),
+                new Setter(Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Stretch),
+                new Setter(Layoutable.MinWidthProperty, 0d),
+                new Setter(Layoutable.HeightProperty, 32d),
+                new Setter(InputElement.CursorProperty, new Cursor(StandardCursorType.Hand)),
+            },
+        });
+        AddShadowStates(x => x.OfType<RadioButton>().Class("segment"));
+        Add(new Style(x => x.OfType<RadioButton>().Class("segment").Class(":checked"))
+        {
+            Setters = { new Setter(TemplatedControl.BackgroundProperty, Tokens.Accent) },
+        });
+    }
+
     private void AddVariants()
     {
         // .primary: the one yellow call to action.
@@ -323,16 +373,28 @@ public sealed class NeoTheme : Styles
         {
             Setters = { new Setter(TemplatedControl.BackgroundProperty, Tokens.Red) },
         });
-        // .icon: a square button that holds a glyph.
-        Add(new Style(x => x.OfType<Button>().Class("icon"))
+        foreach (var kind in new[] { typeof(Button), typeof(ToggleButton) })
         {
-            Setters =
+            // .icon: a square button (or toggle) that holds a glyph, as tall as the tool buttons.
+            Add(new Style(x => x.OfType(kind).Class("icon"))
             {
-                new Setter(TemplatedControl.PaddingProperty, new Thickness(0)),
-                new Setter(Layoutable.WidthProperty, 34d),
-                new Setter(Layoutable.HeightProperty, 34d),
-            },
-        });
+                Setters =
+                {
+                    new Setter(TemplatedControl.PaddingProperty, new Thickness(0)),
+                    new Setter(Layoutable.WidthProperty, 38d),
+                    new Setter(Layoutable.HeightProperty, 38d),
+                },
+            });
+            // .bar: a text button sitting in a toolbar.
+            Add(new Style(x => x.OfType(kind).Class("bar"))
+            {
+                Setters =
+                {
+                    new Setter(Layoutable.HeightProperty, 38d),
+                    new Setter(TemplatedControl.PaddingProperty, new Thickness(12, 0)),
+                },
+            });
+        }
         // .flat: no box until hovered (used inside list rows).
         foreach (var kind in new[] { typeof(Button), typeof(ToggleButton) })
         {
@@ -347,9 +409,9 @@ public sealed class NeoTheme : Styles
                     new Setter(Layoutable.HeightProperty, 28d),
                 },
             });
-            Add(new Style(x => x.OfType(kind).Class("flat").Template().OfType<Border>().Name("PART_Border"))
+            Add(new Style(x => x.OfType(kind).Class("flat").Template().OfType<NeoBorder>().Name("PART_Border"))
             {
-                Setters = { new Setter(Border.BoxShadowProperty, Tokens.ShadowNone) },
+                Setters = { new Setter(NeoBorder.ShadowProperty, Tokens.ShadowNone) },
             });
             Add(new Style(x => x.OfType(kind).Class("flat").Class(":pointerover"))
             {
@@ -366,49 +428,18 @@ public sealed class NeoTheme : Styles
         }
     }
 
-    // ── Nav (ListBox.nav) ────────────────────────────────────────────────────
+    // ── Nav (RadioButton.nav) ────────────────────────────────────────────────
 
+    // Plain radios in a StackPanel rather than a ListBox: a ListBox hosts its items in a clipping ScrollViewer,
+    // which cut the selected item's hard shadow.
     private void AddNavItems()
     {
-        var template = new FuncControlTemplate<ListBoxItem>((item, scope) =>
-        {
-            var presenter = new ContentPresenter
-            {
-                Name = "PART_ContentPresenter",
-                [!ContentPresenter.ContentProperty] = item[!ContentControl.ContentProperty],
-                [!ContentPresenter.ContentTemplateProperty] = item[!ContentControl.ContentTemplateProperty],
-                [!ContentPresenter.PaddingProperty] = item[!TemplatedControl.PaddingProperty],
-                [!ContentPresenter.ForegroundProperty] = item[!TemplatedControl.ForegroundProperty],
-                VerticalContentAlignment = VerticalAlignment.Center,
-            };
-            presenter.RegisterInNameScope(scope);
-            var border = new Border
-            {
-                Name = "PART_Border",
-                Child = presenter,
-                [!Border.BackgroundProperty] = item[!TemplatedControl.BackgroundProperty],
-                [!Border.BorderBrushProperty] = item[!TemplatedControl.BorderBrushProperty],
-                [!Border.BorderThicknessProperty] = item[!TemplatedControl.BorderThicknessProperty],
-                [!Border.CornerRadiusProperty] = item[!TemplatedControl.CornerRadiusProperty],
-            };
-            border.RegisterInNameScope(scope);
-            return border;
-        });
-
-        Add(new Style(x => x.OfType<ListBox>().Class("nav"))
+        Add(new Style(x => x.OfType<RadioButton>().Class("nav"))
         {
             Setters =
             {
-                new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent),
-                new Setter(TemplatedControl.BorderThicknessProperty, new Thickness(0)),
-                new Setter(TemplatedControl.PaddingProperty, new Thickness(0)),
-            },
-        });
-        Add(new Style(x => x.OfType<ListBox>().Class("nav").Descendant().OfType<ListBoxItem>())
-        {
-            Setters =
-            {
-                new Setter(TemplatedControl.TemplateProperty, template),
+                new Setter(Visual.ClipToBoundsProperty, false),
+                new Setter(TemplatedControl.TemplateProperty, ChunkyTemplate<RadioButton>()),
                 new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent),
                 new Setter(TemplatedControl.ForegroundProperty, Tokens.Ink),
                 new Setter(TemplatedControl.BorderBrushProperty, Brushes.Transparent),
@@ -416,12 +447,14 @@ public sealed class NeoTheme : Styles
                 new Setter(TemplatedControl.CornerRadiusProperty, Tokens.ControlRadius),
                 new Setter(TemplatedControl.PaddingProperty, new Thickness(10, 8)),
                 new Setter(TemplatedControl.FontSizeProperty, Tokens.FontBody),
-                new Setter(TemplatedControl.FontWeightProperty, FontWeight.SemiBold),
-                new Setter(Layoutable.MarginProperty, new Thickness(0, 0, 4, 8)),
+                new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch),
+                new Setter(ContentControl.VerticalContentAlignmentProperty, VerticalAlignment.Center),
+                new Setter(Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Stretch),
+                new Setter(Layoutable.MinWidthProperty, 0d),
                 new Setter(InputElement.CursorProperty, new Cursor(StandardCursorType.Hand)),
             },
         });
-        Add(new Style(x => x.OfType<ListBox>().Class("nav").Descendant().OfType<ListBoxItem>().Class(":pointerover"))
+        Add(new Style(x => x.OfType<RadioButton>().Class("nav").Class(":pointerover"))
         {
             Setters =
             {
@@ -429,7 +462,7 @@ public sealed class NeoTheme : Styles
                 new Setter(TemplatedControl.BorderBrushProperty, Tokens.Ink),
             },
         });
-        Add(new Style(x => x.OfType<ListBox>().Class("nav").Descendant().OfType<ListBoxItem>().Class(":selected"))
+        Add(new Style(x => x.OfType<RadioButton>().Class("nav").Class(":checked"))
         {
             Setters =
             {
@@ -437,10 +470,9 @@ public sealed class NeoTheme : Styles
                 new Setter(TemplatedControl.BorderBrushProperty, Tokens.Ink),
             },
         });
-        Add(new Style(x => x.OfType<ListBox>().Class("nav").Descendant().OfType<ListBoxItem>().Class(":selected")
-            .Template().OfType<Border>().Name("PART_Border"))
+        Add(new Style(x => x.OfType<RadioButton>().Class("nav").Class(":checked").Template().OfType<NeoBorder>().Name("PART_Border"))
         {
-            Setters = { new Setter(Border.BoxShadowProperty, Tokens.ShadowControl) },
+            Setters = { new Setter(NeoBorder.ShadowProperty, Tokens.ShadowControl) },
         });
     }
 
@@ -475,10 +507,6 @@ public sealed class NeoTheme : Styles
                 new Setter(TemplatedControl.CornerRadiusProperty, Tokens.ControlRadius),
                 new Setter(InputElement.CursorProperty, new Cursor(StandardCursorType.Hand)),
             },
-        });
-        Add(new Style(x => x.OfType<ComboBox>().Template().OfType<Border>().Name("PopupBorder"))
-        {
-            Setters = { new Setter(Border.BoxShadowProperty, Tokens.ShadowCard) },
         });
 
         Add(new Style(x => x.OfType<TextBox>())

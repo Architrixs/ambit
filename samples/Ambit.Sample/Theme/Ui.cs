@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 namespace Ambit.Sample.Theme;
 
@@ -13,13 +16,13 @@ namespace Ambit.Sample.Theme;
 public static class Ui
 {
     /// <summary>A white card with an ink border and a hard 4,4 shadow.</summary>
-    public static Border Card(Control child, double padding = 14) => new()
+    public static NeoBorder Card(Control child, double padding = 14) => new()
     {
         Background = Tokens.Surface,
         BorderBrush = Tokens.Ink,
         BorderThickness = Tokens.Border,
         CornerRadius = Tokens.CardRadius,
-        BoxShadow = Tokens.ShadowCard,
+        Shadow = Tokens.ShadowCard,
         Padding = new Thickness(padding),
         Child = child,
     };
@@ -28,12 +31,12 @@ public static class Ui
     /// The frame around a canvas: the outer border carries the ink edge and the shadow, the inner one clips the
     /// editor to the rounded corners (a clipping border would clip its own shadow).
     /// </summary>
-    public static Border CanvasFrame(Control content, IBrush? background = null) => new()
+    public static NeoBorder CanvasFrame(Control content, IBrush? background = null) => new()
     {
         BorderBrush = Tokens.Ink,
         BorderThickness = Tokens.Border,
         CornerRadius = Tokens.CardRadius,
-        BoxShadow = Tokens.ShadowCard,
+        Shadow = Tokens.ShadowCard,
         Background = background ?? Tokens.Ink,
         Child = new Border
         {
@@ -89,13 +92,13 @@ public static class Ui
     };
 
     /// <summary>A key cap, e.g. for shortcut hints.</summary>
-    public static Border Kbd(string key) => new()
+    public static NeoBorder Kbd(string key) => new()
     {
         Background = Tokens.Surface,
         BorderBrush = Tokens.Ink,
         BorderThickness = new Thickness(1.5),
         CornerRadius = new CornerRadius(3),
-        BoxShadow = BoxShadows.Parse("1 1 0 0 #111111"),
+        Shadow = 1,
         Padding = new Thickness(5, 1),
         MinWidth = 20,
         VerticalAlignment = VerticalAlignment.Center,
@@ -163,46 +166,219 @@ public static class Ui
     public static Border VRule() => new()
     {
         Width = 2,
+        Height = 26,
         Background = Tokens.Ink,
-        Margin = new Thickness(4, 6),
-        VerticalAlignment = VerticalAlignment.Stretch,
+        Margin = new Thickness(4, 0),
+        VerticalAlignment = VerticalAlignment.Center,
     };
-
-    /// <summary>
-    /// The two-column layout most pages share: a fixed side panel and a canvas that takes the rest.
-    /// </summary>
-    public static Grid SidePanelLayout(Control side, Control main, double sideWidth = 260)
-    {
-        var grid = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions($"{sideWidth},*"),
-            Margin = new Thickness(18, 18, 20, 20),
-        };
-        side.Margin = new Thickness(0, 0, 18, 0);
-        Grid.SetColumn(side, 0);
-        Grid.SetColumn(main, 1);
-        grid.Children.Add(side);
-        grid.Children.Add(main);
-        return grid;
-    }
 
     /// <summary>A vertical scroller that leaves room for the hard shadows of its content.</summary>
     public static ScrollViewer Scroll(Control content) => new()
     {
-        Content = new Border { Padding = new Thickness(0, 0, 8, 8), Child = content },
-        VerticalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-        HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+        Content = new Border { Padding = new Thickness(0, 0, 4, 4), Child = content },
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
     };
 
-    /// <summary>A title block: eyebrow, heading and a short description.</summary>
-    public static StackPanel PageHeader(string eyebrow, string title, string description) => new()
+    /// <summary>Width of the right-hand panel on every page.</summary>
+    public const double PanelWidth = 290;
+
+    /// <summary>
+    /// The layout every page shares: a one-line title row, a toolbar over the canvas (the hero), a fixed-width
+    /// panel of cards on the right and an optional full-width footer.
+    /// </summary>
+    public static Grid PageShell(string title, string subtitle, Control toolbar, Control canvas, Control panel, Control? footer = null)
     {
-        Spacing = 6,
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions($"*,{PanelWidth}"),
+            RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto"),
+            Margin = new Thickness(18, 14, 20, 18),
+        };
+
+        var header = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 12,
+            Margin = new Thickness(0, 0, 0, 12),
+            Children =
+            {
+                new TextBlock { Text = title, FontSize = 20, FontWeight = Tokens.Heavy, Foreground = Tokens.Ink, LetterSpacing = -0.3, VerticalAlignment = VerticalAlignment.Bottom },
+                new TextBlock { Text = subtitle, FontSize = Tokens.FontBody, Foreground = Tokens.Muted, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 2), TextTrimming = TextTrimming.CharacterEllipsis },
+            },
+        };
+        Grid.SetColumnSpan(header, 2);
+        grid.Children.Add(header);
+
+        toolbar.Margin = new Thickness(0, 0, 0, 10);
+        Grid.SetRow(toolbar, 1);
+        grid.Children.Add(toolbar);
+
+        Grid.SetRow(canvas, 2);
+        grid.Children.Add(canvas);
+
+        panel.Margin = new Thickness(18, 0, 0, 0);
+        Grid.SetRow(panel, 1);
+        Grid.SetRowSpan(panel, 2);
+        Grid.SetColumn(panel, 1);
+        grid.Children.Add(panel);
+
+        if (footer is not null)
+        {
+            footer.Margin = new Thickness(0, 14, 4, 4);
+            Grid.SetRow(footer, 3);
+            Grid.SetColumnSpan(footer, 2);
+            grid.Children.Add(footer);
+        }
+
+        return grid;
+    }
+
+    /// <summary>
+    /// A toolbar whose items wrap onto a second line when the window is narrow instead of being clipped.
+    /// Right/bottom padding leaves room for the buttons' hard shadows.
+    /// </summary>
+    public static Border Toolbar(params Control[] items)
+    {
+        var wrap = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6, LineSpacing = 8 };
+        foreach (var item in items)
+        {
+            item.VerticalAlignment = VerticalAlignment.Center;
+            wrap.Children.Add(item);
+        }
+
+        return new Border { Padding = new Thickness(0, 0, 4, 4), Child = wrap };
+    }
+
+    /// <summary>A vertical stack of cards for the right panel, scrollable when the window is short.</summary>
+    public static ScrollViewer PanelCards(params Control[] cards)
+    {
+        var stack = new StackPanel { Spacing = 16 };
+        foreach (var card in cards) stack.Children.Add(card);
+        return Scroll(stack);
+    }
+
+    /// <summary>A card with a heading and a short paragraph.</summary>
+    public static NeoBorder InfoCard(string heading, string text) =>
+        Card(new StackPanel { Spacing = 6, Children = { H2(heading), Body(text) } });
+
+    /// <summary>A card with a heading over some rows.</summary>
+    public static NeoBorder SectionCard(string heading, params Control[] rows)
+    {
+        var stack = new StackPanel { Spacing = 10, Children = { H2(heading) } };
+        foreach (var row in rows) stack.Children.Add(row);
+        return Card(stack);
+    }
+
+    /// <summary>A labelled slider with its current value on the right.</summary>
+    public static StackPanel SliderField(string label, Slider slider, Func<double, string> format)
+    {
+        var value = Mono(format(slider.Value));
+        value.FontWeight = FontWeight.SemiBold;
+        slider.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == RangeBase.ValueProperty) value.Text = format(slider.Value);
+        };
+        var head = new DockPanel();
+        DockPanel.SetDock(value, Dock.Right);
+        head.Children.Add(value);
+        head.Children.Add(Eyebrow(label));
+        return new StackPanel { Spacing = 2, Children = { head, slider } };
+    }
+
+    /// <summary>
+    /// A square tool button (a radio in <paramref name="group"/>) with a glyph and an optional shortcut in the
+    /// corner. Checked = yellow.
+    /// </summary>
+    public static RadioButton ToolButton(string icon, string tooltip, string group, string? shortcut = null)
+    {
+        var face = new Grid();
+        face.Children.Add(new ContentControl
+        {
+            Content = Icons.Create(icon),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        if (shortcut is not null)
+        {
+            face.Children.Add(new TextBlock
+            {
+                Text = shortcut,
+                FontFamily = Tokens.Mono,
+                FontSize = Tokens.FontTiny,
+                FontWeight = FontWeight.Bold,
+                Foreground = Tokens.Ink,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 3, 0),
+                LineHeight = 12,
+            });
+        }
+
+        var button = new RadioButton { GroupName = group, Content = face };
+        button.Classes.Add("tool");
+        ToolTip.SetTip(button, shortcut is null ? tooltip : $"{tooltip}  ({shortcut})");
+        return button;
+    }
+
+    /// <summary>A square on/off button with a glyph. Checked = yellow.</summary>
+    public static ToggleButton ToggleIcon(string icon, string tooltip)
+    {
+        var button = new ToggleButton { Content = Icons.Create(icon) };
+        button.Classes.Add("icon");
+        ToolTip.SetTip(button, tooltip);
+        return button;
+    }
+
+    /// <summary>A text button sized for a toolbar.</summary>
+    public static Button BarButton(string? icon, string text, Action onClick, string? tooltip = null)
+    {
+        var button = TextButton(icon, text, onClick, tooltip);
+        button.Classes.Add("bar");
+        return button;
+    }
+
+    /// <summary>
+    /// An equal-width segmented choice that fills its container. The buttons are added to <paramref name="into"/>
+    /// so the caller can set <c>IsChecked</c>; <paramref name="onPick"/> runs whenever one becomes checked.
+    /// </summary>
+    public static UniformGrid Segmented(IList<RadioButton> into, string[] labels, Action<int> onPick)
+    {
+        var group = Guid.NewGuid().ToString("N");
+        // Each cell keeps 6px on its right (the gap) and 4px below (the shadow); the grid hands most of the last
+        // gap back so the row lines up with the card's other content.
+        var grid = new UniformGrid { Rows = 1, Columns = labels.Length, Margin = new Thickness(0, 0, -2, 0) };
+        for (var i = 0; i < labels.Length; i++)
+        {
+            var index = i;
+            var button = new RadioButton
+            {
+                GroupName = group,
+                Content = labels[i],
+                Margin = new Thickness(0, 0, 6, 4),
+            };
+            button.Classes.Add("segment");
+            button.IsCheckedChanged += (_, _) =>
+            {
+                if (button.IsChecked == true) onPick(index);
+            };
+            into.Add(button);
+            grid.Children.Add(button);
+        }
+
+        return grid;
+    }
+
+    /// <summary>The brand lockup: the frame-and-dot mark beside the wordmark, both cropped to their ink.</summary>
+    public static StackPanel Brand(double height = 26) => new()
+    {
+        Orientation = Orientation.Horizontal,
+        Spacing = Math.Round(height * 0.4),
         Children =
         {
-            Eyebrow(eyebrow),
-            H1(title),
-            Body(description),
+            // Pixel boxes of the ink inside the padded, transparent PNGs (Assets/ambit_icon.png, Assets/ambit.png).
+            new Image { Source = new CroppedBitmap(SharedAssets.AmbitIcon, new PixelRect(48, 48, 505, 505)), Width = height, Height = height },
+            new Image { Source = new CroppedBitmap(SharedAssets.AmbitText, new PixelRect(152, 54, 706, 192)), Width = height * 706 / 192, Height = height },
         },
     };
 

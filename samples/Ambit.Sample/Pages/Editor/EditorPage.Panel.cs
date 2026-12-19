@@ -32,7 +32,7 @@ public sealed partial class EditorPage
     private TextBlock _propertiesHint = null!;
     private StackPanel _labelSection = null!;
     private TextBox _labelBox = null!;
-    private readonly List<Border> _swatches = new();
+    private readonly List<NeoBorder> _swatches = new();
     private readonly List<RadioButton> _thicknessButtons = new();
     private CheckBox _dashedBox = null!;
     private CheckBox _lockAspectBox = null!;
@@ -230,7 +230,7 @@ public sealed partial class EditorPage
         var swatchRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         foreach (var (colorName, hex) in Palette)
         {
-            var swatch = new Border
+            var swatch = new NeoBorder
             {
                 Width = 28,
                 Height = 28,
@@ -248,7 +248,7 @@ public sealed partial class EditorPage
         }
 
         // Stroke
-        var thicknessRow = Segmented(_thicknessButtons, "thickness", Thicknesses.Select(t => t.ToString("0.#")).ToArray(), index =>
+        var thicknessRow = Ui.Segmented(_thicknessButtons, Thicknesses.Select(t => t.ToString("0.#")).ToArray(), index =>
             ApplyStyle((s, _) => s.With(strokeThickness: Thicknesses[index])));
 
         _dashedBox = new CheckBox { Content = "Dashed" };
@@ -264,12 +264,12 @@ public sealed partial class EditorPage
         var checks = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { _dashedBox, _lockAspectBox } };
 
         // Arrow head
-        var arrowRow = Segmented(_arrowHeadButtons, "arrowhead", new[] { "None", "Open", "Filled" }, index =>
+        var arrowRow = Ui.Segmented(_arrowHeadButtons, new[] { "None", "Open", "Filled" }, index =>
             ApplyStyle((s, r) => r is ArrowRegion || _controller.SelectedRegionIds.Count == 0 ? s.With(arrowHeadStyle: (ArrowHeadStyle)index) : s));
         _arrowSection = Ui.Field("Arrow head", arrowRow);
 
         // Point marker
-        var markerRow = Segmented(_markerButtons, "marker", new[] { "Dot", "Ring", "Cross", "Pin" }, index =>
+        var markerRow = Ui.Segmented(_markerButtons, new[] { "Dot", "Ring", "Cross", "Pin" }, index =>
             ApplyStyle((s, r) => r is PointRegion || _controller.SelectedRegionIds.Count == 0 ? s.With(pointMarkerShape: (PointMarkerShape)index) : s));
         _pointSection = Ui.Field("Point marker", markerRow);
 
@@ -296,32 +296,6 @@ public sealed partial class EditorPage
                 note,
             },
         };
-    }
-
-    private Control Segmented(List<RadioButton> into, string group, string[] labels, Action<int> onPick)
-    {
-        var grid = new UniformGrid { Rows = 1, Columns = labels.Length };
-        for (var i = 0; i < labels.Length; i++)
-        {
-            var index = i;
-            var button = new RadioButton
-            {
-                GroupName = $"{group}-{GetHashCode()}",
-                Content = new TextBlock { Text = labels[i], FontSize = Tokens.FontSmall, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-                Width = double.NaN,
-                Height = 30,
-                Margin = new Thickness(0, 0, i == labels.Length - 1 ? 3 : 6, 3),
-            };
-            button.Classes.Add("tool");
-            button.IsCheckedChanged += (_, _) =>
-            {
-                if (!_populating && button.IsChecked == true) onPick(index);
-            };
-            into.Add(button);
-            grid.Children.Add(button);
-        }
-
-        return grid;
     }
 
     /// <summary>
@@ -366,7 +340,7 @@ public sealed partial class EditorPage
             foreach (var swatch in _swatches)
             {
                 var isCurrent = string.Equals((string)swatch.Tag!, style.StrokeColorHex, StringComparison.OrdinalIgnoreCase);
-                swatch.BoxShadow = isCurrent ? Tokens.ShadowSmall : Tokens.ShadowNone;
+                swatch.Shadow = isCurrent ? Tokens.ShadowSmall : Tokens.ShadowNone;
                 swatch.BorderThickness = isCurrent ? new Thickness(3) : Tokens.Border;
             }
 

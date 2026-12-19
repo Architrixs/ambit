@@ -4,6 +4,7 @@ using Ambit.Avalonia.Controls;
 using Ambit.Sample.Theme;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Threading;
 
@@ -16,7 +17,7 @@ public sealed class PerformanceBenchmarkPage : UserControl, IDisposable
     private readonly RegionEditorControl _editor;
     private readonly RegionEditController _controller;
     private readonly ComboBox _countBox;
-    private readonly CheckBox _animateBox;
+    private readonly ToggleButton _animateBox;
     private readonly TextBlock _shapesValue = new();
     private readonly TextBlock _fpsValue = new();
     private readonly TextBlock _renderValue = new();
@@ -43,54 +44,54 @@ public sealed class PerformanceBenchmarkPage : UserControl, IDisposable
 
         _countBox = new ComboBox
         {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = Array.ConvertAll(Counts, c => $"{c:N0} shapes"),
             SelectedIndex = 1,
+            Width = 150,
+            Height = 38,
+            VerticalContentAlignment = VerticalAlignment.Center,
         };
+        ToolTip.SetTip(_countBox, "How many shapes to generate");
 
-        var generate = Ui.TextButton("play", "Generate", GenerateRegions);
+        var generate = Ui.BarButton("play", "Generate", GenerateRegions);
         generate.Classes.Add("primary");
-        generate.HorizontalAlignment = HorizontalAlignment.Stretch;
-        var clear = Ui.TextButton("clear", "Clear", ResetCanvas);
-        clear.HorizontalAlignment = HorizontalAlignment.Stretch;
 
-        _animateBox = new CheckBox { Content = "Animate zoom (stress)" };
+        _animateBox = new ToggleButton
+        {
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 7,
+                Children = { Icons.Create("zoom", 16), new TextBlock { Text = "Animate zoom", VerticalAlignment = VerticalAlignment.Center } },
+            },
+        };
+        _animateBox.Classes.Add("bar");
+        ToolTip.SetTip(_animateBox, "Zoom in and out every frame: a stress test for redraws");
         _animateBox.IsCheckedChanged += (_, _) =>
         {
             if (_animateBox.IsChecked == true) RequestFrame();
             else _editor.FitToCanvas();
         };
 
-        var stats = new StackPanel
-        {
-            Spacing = 8,
-            Children =
-            {
+        var toolbar = Ui.Toolbar(
+            _countBox,
+            generate,
+            Ui.IconButton("clear", "Remove all shapes", ResetCanvas),
+            Ui.VRule(),
+            _animateBox,
+            Ui.IconButton("fit", "Fit image to the canvas", () => _editor.FitToCanvas()));
+
+        var panel = Ui.PanelCards(
+            Ui.InfoCard("Stress test",
+                "Fill the canvas with shapes, then pan, zoom or animate and watch the numbers."),
+            Ui.SectionCard("Live numbers",
                 Ui.StatRow("Shapes", _shapesValue),
                 Ui.StatRow("Frames / s", _fpsValue),
                 Ui.StatRow("Last render", _renderValue),
-                Ui.StatRow("Allocated / s", _allocValue),
-            },
-        };
+                Ui.StatRow("Allocated / s", _allocValue)),
+            Ui.Body("Frames / s counts UI frames only while 'Animate zoom' runs; an idle canvas does not redraw. " +
+                    "Allocated / s is the whole process (GC.GetTotalAllocatedBytes), including this readout, so it is never exactly 0."));
 
-        var side = new StackPanel
-        {
-            Spacing = 16,
-            Children =
-            {
-                Ui.PageHeader("Benchmark", "Stress test", "Fill the canvas with shapes, then pan, zoom or animate and watch the numbers."),
-                Ui.Card(new StackPanel
-                {
-                    Spacing = 10,
-                    Children = { Ui.Field("How many", _countBox), generate, clear, _animateBox },
-                }),
-                Ui.Card(new StackPanel { Spacing = 10, Children = { Ui.H2("Live numbers"), stats } }),
-                Ui.Body("Frames / s counts UI frames only while 'Animate zoom' runs; an idle canvas does not redraw. " +
-                        "Allocated / s is the whole process (GC.GetTotalAllocatedBytes), including this readout, so it is never exactly 0."),
-            },
-        };
-
-        Content = Ui.SidePanelLayout(Ui.Scroll(side), Ui.CanvasFrame(_editor), 280);
+        Content = Ui.PageShell("Benchmark", "Thousands of shapes on one canvas.", toolbar, Ui.CanvasFrame(_editor), panel);
 
         _lastAllocated = GC.GetTotalAllocatedBytes(false);
         _lastTick = DateTime.UtcNow;

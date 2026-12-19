@@ -39,6 +39,8 @@ public static class Icons
         ["play"] = "M5,3 L14.5,9 L5,15 Z",
         ["clear"] = "M3,3 L15,15 M15,3 L3,15",
         ["copy"] = "M6,6 H15.5 V15.5 H6 Z M3,12 V2.5 H12",
+        ["grid"] = "M2.5,2.5 H15.5 V15.5 H2.5 Z M2.5,6.8 H15.5 M2.5,11.2 H15.5 M6.8,2.5 V15.5 M11.2,2.5 V15.5",
+        ["zoom"] = "M7.5,2.5 A5,5 0 1 1 7.5,12.5 A5,5 0 1 1 7.5,2.5 Z M11.2,11.2 L15.5,15.5 M5.2,7.5 H9.8 M7.5,5.2 V9.8",
     };
 
     // Glyphs that look better partly filled.

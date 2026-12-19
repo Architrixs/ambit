@@ -71,13 +71,13 @@ public sealed partial class EditorPage
         dock.Children.Add(items);
         dock.Children.Add(_statusMessage);
 
-        return new Border
+        return new NeoBorder
         {
             Background = Tokens.Surface,
             BorderBrush = Tokens.Ink,
             BorderThickness = Tokens.Border,
             CornerRadius = Tokens.ControlRadius,
-            BoxShadow = Tokens.ShadowControl,
+            Shadow = Tokens.ShadowControl,
             Padding = new Thickness(12, 5, 6, 5),
             Margin = new Thickness(0, 0, 4, 4),
             Child = dock,

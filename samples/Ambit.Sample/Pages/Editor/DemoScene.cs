@@ -33,9 +33,15 @@ internal static class DemoScene
 
     public static IEditableRegion[] Build()
     {
+        // Layout over the panorama (normalised x, y): the palace sits mid-frame at y 0.65-0.73 with its forecourt
+        // and the main gate above it, the parterre runs down from it, the woods fill the left, the fountains sit
+        // left and right, and the city is up top. Labels are a fixed pixel size (one label is ~8% of the image
+        // height when fitted), so each one gets its own patch: Palace above its left corner, the parterre label
+        // inside its zone, the tripwire off to the east road and the callout in the open city to the upper right.
+
         // Palace block: a plain labelled zone.
         var palace = new RectangleRegion(
-            new NormalizedPoint(0.415, 0.605),
+            new NormalizedPoint(0.418, 0.652),
             new NormalizedPoint(0.540, 0.728),
             new RegionStyle
             {
@@ -63,7 +69,7 @@ internal static class DemoScene
                     TextColorHex = Tokens.InkHex,
                     BackgroundColorHex = Tokens.AccentHex,
                     FontSize = 12,
-                    Placement = LabelPlacement.TopRight,
+                    Placement = LabelPlacement.CenterInside,
                 },
             },
             label: "Active zone · parterre");
@@ -88,11 +94,12 @@ internal static class DemoScene
             },
             label: "West woods");
 
-        // Tripwire across the avenue, with the sample's own direction decoration (not part of Ambit.Core).
-        var tripStart = new NormalizedPoint(0.420, 0.560);
-        var tripEnd = new NormalizedPoint(0.535, 0.560);
+        // Tripwire across the road that leaves the palace eastwards, with the sample's own direction decoration
+        // (not part of Ambit.Core).
+        var tripStart = new NormalizedPoint(0.600, 0.655);
+        var tripEnd = new NormalizedPoint(0.600, 0.745);
         var direction = new DirectionIndicatorDecoration(
-            new NormalizedPoint((tripStart.X + tripEnd.X) / 2, tripStart.Y), directionSign: 1)
+            new NormalizedPoint(tripStart.X, (tripStart.Y + tripEnd.Y) / 2), directionSign: 1)
         {
             StrokeColorHex = Tokens.AccentHex,
             ArrowSize = 1.3f,
@@ -138,7 +145,7 @@ internal static class DemoScene
             fontSize: 0.05);
 
         var gate = new PointRegion(
-            new NormalizedPoint(0.4775, 0.522),
+            new NormalizedPoint(0.4805, 0.548),
             new RegionStyle
             {
                 StrokeColorHex = Tokens.InkHex,
@@ -150,7 +157,7 @@ internal static class DemoScene
             });
 
         var arrowStart = new NormalizedPoint(0.635, 0.335);
-        var arrowEnd = new NormalizedPoint(0.488, 0.512);
+        var arrowEnd = new NormalizedPoint(0.489, 0.533);
         var arrow = new ArrowRegion(
             arrowStart,
             new NormalizedPoint(0.540, 0.300),

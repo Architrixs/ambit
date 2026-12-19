@@ -84,27 +84,8 @@ public sealed partial class EditorPage : UserControl, IDisposable
         var panel = BuildSidePanel();
         var status = BuildStatusBar();
 
-        var center = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
-        toolbar.Margin = new Thickness(0, 0, 0, 14);
-        Grid.SetRow(canvas, 1);
-        center.Children.Add(toolbar);
-        center.Children.Add(canvas);
-
-        var body = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,290"),
-            RowDefinitions = new RowDefinitions("*,Auto"),
-            Margin = new Thickness(18, 16, 20, 18),
-        };
-        panel.Margin = new Thickness(18, 0, 0, 0);
-        status.Margin = new Thickness(0, 14, 0, 0);
-        Grid.SetColumn(panel, 1);
-        Grid.SetRow(status, 1);
-        Grid.SetColumnSpan(status, 2);
-        body.Children.Add(center);
-        body.Children.Add(panel);
-        body.Children.Add(status);
-        Content = body;
+        Content = Ui.PageShell("Editor", "Draw, select and edit shapes over a photo. Everything here is undoable.",
+            toolbar, canvas, panel, status);
 
         // Shortcuts work page-wide, not only while the canvas has focus (e.g. after clicking a tool button).
         AddHandler(KeyDownEvent, OnPageKeyDown, RoutingStrategies.Bubble);

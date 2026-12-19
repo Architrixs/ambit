@@ -1,138 +1,87 @@
-using System;
 using Ambit.Avalonia.Controls;
-using Avalonia;
+using Ambit.Sample.Theme;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
-using Ambit.Sample.Theme;
 
 namespace Ambit.Sample.Pages;
 
+/// <summary>Cell painting: drag over a grid laid on the image to paint or erase cells.</summary>
 public sealed class CellGridPage : UserControl
 {
     private readonly RegionEditorControl _editor;
-    private readonly TextBlock _statusText;
+    private readonly RegionEditController _controller;
+    private readonly TextBlock _selectedValue = new();
+    private readonly TextBlock _gridValue = new();
+    private readonly TextBlock _totalValue = new();
 
     public CellGridPage()
     {
-        var controller = new RegionEditController();
-        controller.CellGrid = new CellGrid(9, 16); // 9 rows, 16 columns (16:9 ratio)
-        controller.IsCellPaintMode = true;
+        Background = Tokens.PageBackground;
 
-        _editor = new RegionEditorControl(controller)
+        _controller = new RegionEditController
+        {
+            CellGrid = new CellGrid(9, 16), // 9 rows, 16 columns: the image's 16:9 shape
+            IsCellPaintMode = true,
+        };
+
+        // Pan/zoom (wheel, right-drag) works alongside painting (left-drag), so Fit has something to undo.
+        _editor = new RegionEditorControl(_controller)
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
             BackgroundImage = SharedAssets.CameraFeedSKBitmap,
+            IsPanZoomEnabled = true,
         };
 
-        // Left controls panel
-        var controlsPanel = new StackPanel
-        {
-            Spacing = 8,
-        };
+        var toolbar = Ui.Toolbar(
+            Ui.BarButton("clear", "Clear selection", ClearCells),
+            Ui.VRule(),
+            Ui.IconButton("fit", "Fit image to the canvas", () => _editor.FitToCanvas()));
 
-        controlsPanel.Spacing = 10;
-        controlsPanel.Children.Add(Ui.PageHeader("Cells", "Cell grid", "Paint and erase grid cells over the image."));
-
-        var description = new TextBlock
+        var columns = new Slider { Minimum = 4, Maximum = 64, Value = 16, TickFrequency = 1, IsSnapToTickEnabled = true };
+        var rows = new Slider { Minimum = 4, Maximum = 64, Value = 9, TickFrequency = 1, IsSnapToTickEnabled = true };
+        void Resize()
         {
-            Text = "Demonstrates cell-grid drag painting & hover:\n\n" +
-                   "1. Hover over cells to see subtle live preview.\n" +
-                   "2. Click and drag over cells to paint or erase.\n" +
-                   "3. Adjust grid resolution below (defaults to 16:9 video aspect ratio).",
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = Tokens.Muted,
-            FontSize = 13,
-        };
-        controlsPanel.Children.Add(description);
-
-        // Columns slider
-        var colsLabel = new TextBlock
-        {
-            Text = "Columns per Length: 16",
-            FontSize = 13,
-            FontWeight = FontWeight.SemiBold,
-            Margin = new Thickness(0, 8, 0, 0)
-        };
-        controlsPanel.Children.Add(colsLabel);
-
-        var colsSlider = new Slider
-        {
-            Minimum = 4,
-            Maximum = 64,
-            Value = 16,
-            TickFrequency = 1,
-            IsSnapToTickEnabled = true,
-        };
-        controlsPanel.Children.Add(colsSlider);
-
-        // Rows slider
-        var rowsLabel = new TextBlock
-        {
-            Text = "Rows per Height: 9",
-            FontSize = 13,
-            FontWeight = FontWeight.SemiBold,
-            Margin = new Thickness(0, 4, 0, 0)
-        };
-        controlsPanel.Children.Add(rowsLabel);
-
-        var rowsSlider = new Slider
-        {
-            Minimum = 4,
-            Maximum = 64,
-            Value = 9,
-            TickFrequency = 1,
-            IsSnapToTickEnabled = true,
-        };
-        controlsPanel.Children.Add(rowsSlider);
-
-        void UpdateCellGrid()
-        {
-            var cols = (int)colsSlider.Value;
-            var rows = (int)rowsSlider.Value;
-            colsLabel.Text = $"Columns per Length: {cols}";
-            rowsLabel.Text = $"Rows per Height: {rows}";
-            controller.SelectedCells.Clear();
-            controller.CellGrid = new CellGrid(rows, cols);
-            controller.CancelActiveOperation();
+            _controller.SelectedCells.Clear();
+            _controller.CellGrid = new CellGrid((int)rows.Value, (int)columns.Value);
+            _controller.CancelActiveOperation();
             _editor.InvalidateVisual();
+            UpdateStats();
         }
+        columns.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) Resize(); };
+        rows.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) Resize(); };
 
-        colsSlider.PropertyChanged += (s, e) => { if (e.Property == Slider.ValueProperty) UpdateCellGrid(); };
-        rowsSlider.PropertyChanged += (s, e) => { if (e.Property == Slider.ValueProperty) UpdateCellGrid(); };
+        var panel = Ui.PanelCards(
+            Ui.InfoCard("Paint cells",
+                "Hover for a live preview, then drag over cells to paint them; drag from a painted cell to erase. " +
+                "Wheel zooms, right-drag pans."),
+            Ui.SectionCard("Grid",
+                Ui.SliderField("Columns", columns, v => $"{v:0}"),
+                Ui.SliderField("Rows", rows, v => $"{v:0}")),
+            Ui.SectionCard("Selection",
+                Ui.StatRow("Painted cells", _selectedValue),
+                Ui.StatRow("Grid", _gridValue),
+                Ui.StatRow("Total cells", _totalValue)));
 
-        _statusText = new TextBlock
-        {
-            Text = "Selected cells: 0",
-            FontSize = 14,
-            FontWeight = FontWeight.SemiBold,
-            Margin = new Thickness(0, 12, 0, 0),
-        };
-        controlsPanel.Children.Add(_statusText);
+        Content = Ui.PageShell("Cell grid", "Paint and erase grid cells over the image.", toolbar, Ui.CanvasFrame(_editor), panel);
 
-        controller.CellsChanged += (s, e) =>
-        {
-            _statusText.Text = $"Selected cells: {controller.SelectedCells.Count}";
-        };
+        _controller.CellsChanged += (_, _) => UpdateStats();
+        UpdateStats();
+    }
 
-        var clearButton = new Button
-        {
-            Content = "Clear selection",
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = new Thickness(0, 12, 0, 0),
-        };
-        clearButton.Click += (s, e) =>
-        {
-            controller.SelectedCells.Clear();
-            controller.CancelActiveOperation();
-            _statusText.Text = "Selected cells: 0";
-        };
-        controlsPanel.Children.Add(clearButton);
+    private void ClearCells()
+    {
+        _controller.SelectedCells.Clear();
+        _controller.CancelActiveOperation();
+        _editor.InvalidateVisual();
+        UpdateStats();
+    }
 
-        var card = Ui.Scroll(controlsPanel);
-
-        Background = Tokens.PageBackground;
-        Content = Ui.SidePanelLayout(card, Ui.CanvasFrame(_editor), 260);
+    private void UpdateStats()
+    {
+        var grid = _controller.CellGrid;
+        _selectedValue.Text = _controller.SelectedCells.Count.ToString("N0");
+        _gridValue.Text = grid is null ? "-" : $"{grid.Columns} × {grid.Rows}";
+        _totalValue.Text = grid is null ? "-" : (grid.Columns * grid.Rows).ToString("N0");
     }
 }

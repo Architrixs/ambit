@@ -40,11 +40,11 @@ public static class SharedAssets
     public static Bitmap BackgroundImage => _lazySchoenbrunnBitmap.Value;
 
     private static readonly Lazy<Bitmap> _lazyAmbitIcon = new(() => LoadBitmap("Assets/ambit_icon.png"));
-    private static readonly Lazy<Bitmap> _lazyAmbitLogo = new(() => LoadBitmap("Assets/ambit_logo.png"));
     private static readonly Lazy<Bitmap> _lazyAmbitText = new(() => LoadBitmap("Assets/ambit.png"));
 
+    /// <summary>The frame-and-dot mark (transparent, 600×600 with padding).</summary>
     public static Bitmap AmbitIcon => _lazyAmbitIcon.Value;
-    public static Bitmap AmbitLogo => _lazyAmbitLogo.Value;
+    /// <summary>The "ambit" wordmark (transparent, 1000×320 with padding).</summary>
     public static Bitmap AmbitText => _lazyAmbitText.Value;
 
     private static Bitmap LoadBitmap(string assetPath)

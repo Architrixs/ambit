@@ -14,7 +14,8 @@ namespace Ambit.Sample.Pages.Editor;
 
 public sealed partial class EditorPage
 {
-    private static readonly JsonSerializerOptions JsonIndented = new() { WriteIndented = true };
+    /// <summary>Source-generated metadata, indented: reflection-based System.Text.Json is off in the trimmed browser build.</summary>
+    private static readonly AmbitJsonContext JsonIndented = new(new JsonSerializerOptions { WriteIndented = true });
 
     private Button BuildFileButton()
     {
@@ -61,10 +62,8 @@ public sealed partial class EditorPage
 
     private Task ExportJsonAsync()
     {
-#pragma warning disable IL2026 // RegionDto is a plain DTO; the sample is not trimmed.
         var dtos = _controller.Regions.Select(r => _typeRegistry.ToDto(r)).ToList();
-        var json = JsonSerializer.Serialize(dtos, JsonIndented);
-#pragma warning restore IL2026
+        var json = JsonSerializer.Serialize(dtos, JsonIndented.ListRegionDto);
         return SaveTextAsync(json, "ambit-regions.json", "Ambit JSON", "*.json", $"{dtos.Count} shapes as Ambit JSON");
     }
 
@@ -88,9 +87,7 @@ public sealed partial class EditorPage
         var skipped = 0;
         if (trimmed.StartsWith('['))
         {
-#pragma warning disable IL2026
-            dtos = JsonSerializer.Deserialize<List<RegionDto>>(trimmed) ?? new List<RegionDto>();
-#pragma warning restore IL2026
+            dtos = JsonSerializer.Deserialize(trimmed, AmbitJsonContext.Default.ListRegionDto) ?? new List<RegionDto>();
         }
         else
         {
